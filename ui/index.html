@@ -1013,6 +1013,85 @@
       0%, 100% { opacity: 0.35; transform: scale(0.85); }
       50% { opacity: 1; transform: scale(1.15); }
     }
+    /* ---------- UI V4: Minimal Futuristic Sidebar, Workspace & Chat Polish ---------- */
+    aside.sidebar {
+      width: 256px;
+      background: var(--bg-sidebar);
+      transition: transform var(--transition-fast, 180ms ease), width var(--transition-fast, 180ms ease);
+    }
+    .sidebar-workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin: 4px 0 10px;
+      padding: 6px 0 8px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-ws-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 2px 10px 4px;
+    }
+    .sidebar-ws-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm, 10px);
+      background: transparent;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 500;
+      text-align: start;
+      cursor: pointer;
+      transition: background-color var(--transition-fast, 180ms ease), border-color var(--transition-fast, 180ms ease);
+    }
+    .sidebar-ws-btn:hover,
+    .sidebar-ws-btn:focus-visible {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+    .sidebar-ws-icon {
+      width: 20px;
+      text-align: center;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+    #chat-messages {
+      max-width: 820px;
+      margin-inline: auto;
+      width: 100%;
+    }
+    .composer-wrap {
+      max-width: 820px;
+      margin-inline: auto;
+      width: 100%;
+    }
+    .message-assistant .msg-actions {
+      opacity: 0.48;
+      transition: opacity var(--transition-fast, 180ms ease);
+    }
+    .message-row:hover .msg-actions,
+    .message-row:focus-within .msg-actions {
+      opacity: 1;
+    }
+    .agent-stage-bar {
+      border-color: var(--border-strong);
+      background: var(--bg-surface);
+    }
+    .agent-stage-bar .agent-stage-dot {
+      background: var(--accent-glow, #38BDF8);
+    }
+    .hero-greeting {
+      letter-spacing: -0.02em;
+    }
   </style>
 </head>
 <body>
@@ -1027,6 +1106,14 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
       <span id="new-session-label">محادثة جديدة</span>
     </button>
+    <nav class="sidebar-workspace" aria-label="JABRIX Workspace">
+      <div class="sidebar-ws-label">WORKSPACE</div>
+      <button type="button" class="sidebar-ws-btn" data-ws="code"><span class="sidebar-ws-icon">💻</span><span>Code</span></button>
+      <button type="button" class="sidebar-ws-btn" data-ws="builder"><span class="sidebar-ws-icon">🧩</span><span>Builder</span></button>
+      <button type="button" class="sidebar-ws-btn" data-ws="voice"><span class="sidebar-ws-icon">🎙️</span><span>Voice</span></button>
+      <button type="button" class="sidebar-ws-btn" data-ws="research"><span class="sidebar-ws-icon">🔎</span><span>Research</span></button>
+      <button type="button" class="sidebar-ws-btn" data-ws="projects"><span class="sidebar-ws-icon">📁</span><span>مشاريعي</span></button>
+    </nav>
     <input type="search" id="session-search-input" class="u-session-search" placeholder="🔍 ابحث في المحادثات..." />
     <div class="u-history-hdr">
       <span class="sidebar-section u-p0" id="ui-history-title">المحادثات</span>
@@ -1034,8 +1121,8 @@
     </div>
     <ul class="session-list" id="session-history-list"></ul>
     <div class="sidebar-footer">
-      <a href="/control_center.html" class="sidebar-nav-link" title="مركز التحكم والمراقبة">🎛️ <span>مركز التحكم</span></a>
-      <button type="button" class="sidebar-nav-link sidebar-nav-btn" data-nav="toggle-settings">⚙️ <span>الإعدادات والحساب</span></button>
+      <a href="/control-center" class="sidebar-nav-link" title="مركز التحكم والمراقبة">🎛️ <span>مركز التحكم</span></a>
+      <button type="button" class="sidebar-nav-link sidebar-nav-btn" data-nav="toggle-settings">⚙️ <span>الإعدادات وحسابي</span></button>
     </div>
   </aside>
 
@@ -1059,7 +1146,6 @@
           <option value="english">English</option>
           <option value="french">Français</option>
         </select>
-        <button class="icon-btn" data-nav="new-session" aria-label="محادثة جديدة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
         <button class="icon-btn" data-nav="toggle-theme" aria-label="تبديل المظهر" title="الوضع الفاتح / الداكن">◐</button>
         <button class="icon-btn" data-nav="toggle-settings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
       </div>
@@ -1072,9 +1158,9 @@
 
     <div id="welcome-hero">
       <div class="hero-emblem"><img src="/icon.svg" alt="JABRIX AI" class="hero-emblem-img" /></div>
-      <h1 class="hero-greeting" id="hero-title">أهلاً بك في JABRIX AI</h1>
+      <h1 class="hero-greeting" id="hero-title">ماذا نُنشئ اليوم مع JABRIX AI؟</h1>
       <p class="u-hero-sub">
-        مساعدك الذكي للمحادثة والتحليل والبرمجة والأدوات المتخصصة. اكتب سؤالك مباشرة أو اختر أداة من <strong>✨ الأدوات</strong>.
+        مساعدك الذكي للمحادثة والبرمجة والبحث وبناء المشاريع. اكتب سؤالك مباشرة أو اختر مساحة عمل من القائمة الجانبية.
       </p>
       <div class="u-hero-wrap">
         <div class="u-hero-kicker">ابدأ من هنا</div>
@@ -1830,6 +1916,17 @@
           else if (act === "print-pdf") window.print();
           else if (act === "close-canvas") closeLiveCanvas();
           else if (act === "accept-cookies") acceptCookies();
+          return;
+        }
+        const wsEl = ev.target.closest("[data-ws]");
+        if (wsEl) {
+          const ws = wsEl.dataset.ws;
+          closeSidebarMobile();
+          if (ws === "code") applySmartTool("اكتب كوداً برمجياً واشرحه لـ: ", "💻 JABRIX Code");
+          else if (ws === "builder") applySmartTool("صمم وأنشئ واجهة ويب HTML/CSS/JS كاملة لـ: ", "🧩 JABRIX Builder");
+          else if (ws === "voice") startVoiceInput();
+          else if (ws === "research") applySmartTool("ابحث وحلل بمصادر موثقة حول: ", "🔎 JABRIX Research");
+          else if (ws === "projects") applySmartTool("سلسلة المهام: ", "📁 مشاريعي");
           return;
         }
         const starterEl = ev.target.closest("[data-starter]");

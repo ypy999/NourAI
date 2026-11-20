@@ -1,5 +1,6 @@
 /* ============================================================
-   JABRIX AI — Unified Design System Tokens (Minimal · Modern · Clean · Premium)
+   JABRIX AI — UI V4 Design System Tokens (Minimal Futuristic)
+   Palette: Deep Navy #0B1020 · Electric Blue #2563EB · Cyan Glow #38BDF8
    Shared by ui/index.html and ui/control_center.html
    ============================================================ */
 
@@ -10,66 +11,68 @@
   --bg-surface: #F1F5F9;
   --bg-elevated: #FFFFFF;
   --bg-pill: #F1F5F9;
-  --bg-hover: rgba(37, 99, 235, 0.06);
+  --bg-hover: rgba(37, 99, 235, 0.07);
   --bg-user-msg: #EFF6FF;
-  --text-main: #1E293B;
-  --text-muted: #64748B;
+  --text-main: #0B1020;
+  --text-muted: #475569;
   --border: #E2E8F0;
   --border-strong: #CBD5E1;
   --accent: #2563EB;
   --accent-hover: #1D4ED8;
-  --accent-soft: rgba(37, 99, 235, 0.08);
-  --accent-glow: #2563EB;
+  --accent-soft: rgba(37, 99, 235, 0.10);
+  --accent-glow: #0284C7;
   --ok: #059669;
-  --ok-soft: rgba(5, 150, 105, 0.1);
+  --ok-soft: rgba(5, 150, 105, 0.12);
   --warn: #D97706;
   --err: #DC2626;
-  --err-soft: rgba(220, 38, 38, 0.08);
+  --err-soft: rgba(220, 38, 38, 0.10);
   --btn-main: #2563EB;
   --btn-text: #FFFFFF;
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
-  --radius-sm: 8px;
+  --shadow-xs: 0 1px 2px rgba(11, 16, 32, 0.04);
+  --shadow-sm: 0 2px 10px rgba(11, 16, 32, 0.06);
+  --shadow-md: 0 10px 28px rgba(11, 16, 32, 0.09);
+  --radius-sm: 10px;
   --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-lg: 14px;
   --radius-pill: 24px;
-  --font-sans: "IBM Plex Sans Arabic", "Segoe UI", system-ui, -apple-system, Tahoma, sans-serif;
+  --transition-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --font-sans: "IBM Plex Sans Arabic", "Inter", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, monospace;
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
 }
 
 [data-theme="dark"] {
-  --bg-main: #0F172A;
-  --bg-sidebar: #0B1120;
-  --bg-surface: #1E293B;
-  --bg-elevated: #1E293B;
-  --bg-pill: #1E293B;
-  --bg-hover: rgba(148, 163, 184, 0.1);
-  --bg-user-msg: #1E293B;
+  --bg-main: #080D19;
+  --bg-sidebar: #0B1020;
+  --bg-surface: #111827;
+  --bg-elevated: #111827;
+  --bg-pill: #111827;
+  --bg-hover: rgba(56, 189, 248, 0.09);
+  --bg-user-msg: #13203B;
   --text-main: #F8FAFC;
   --text-muted: #94A3B8;
-  --border: rgba(148, 163, 184, 0.18);
-  --border-strong: rgba(148, 163, 184, 0.32);
-  --accent: #3B82F6;
-  --accent-hover: #2563EB;
-  --accent-soft: rgba(59, 130, 246, 0.14);
-  --accent-glow: #3B82F6;
+  --border: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(56, 189, 248, 0.30);
+  --accent: #2563EB;
+  --accent-hover: #3B82F6;
+  --accent-soft: rgba(37, 99, 235, 0.18);
+  --accent-glow: #38BDF8;
   --ok: #10B981;
   --ok-soft: rgba(16, 185, 129, 0.14);
   --warn: #F59E0B;
   --err: #F87171;
   --err-soft: rgba(248, 113, 113, 0.14);
-  --btn-main: #3B82F6;
-  --btn-text: #FFFFFF;
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --btn-main: #2563EB;
+  --btn-text: #F8FAFC;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
 /* Smooth focus accessibility */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-glow);
   outline-offset: 2px;
 }
 

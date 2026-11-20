@@ -1,10 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="JABRIX AI Logo" viewBox="0 0 560 140">
-  <rect width="560" height="140" rx="20" fill="#F5F3EE"/>
-  <g transform="translate(24, 10)">
-    <rect x="8" y="8" width="104" height="104" rx="28" fill="#14161A"/>
-    <rect x="14" y="14" width="92" height="92" rx="22" fill="none" stroke="#6C4BFF" stroke-width="1.5" opacity="0.5"/>
-    <path d="M72 48 V70 a16 16 0 0 1 -32 0" fill="none" stroke="#F5F3EE" stroke-width="10" stroke-linecap="round"/>
-    <circle cx="72" cy="33" r="7.5" fill="#6C4BFF"/>
-  </g>
-  <text x="168" y="92" font-family="'Space Grotesk', Inter, system-ui, -apple-system, sans-serif" font-weight="700" font-size="60" letter-spacing="7" fill="#14161A">JABRIX <tspan fill="#6C4BFF">AI</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="JABRIX AI logo" viewBox="0 0 320 72">
+  <defs>
+    <linearGradient id="jbLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="64" height="64" rx="16" fill="#0B1020"/>
+  <rect x="7.5" y="7.5" width="57" height="57" rx="13" fill="none" stroke="url(#jbLogoGrad)" stroke-width="1.6" opacity="0.8"/>
+  <path d="M31 21 H45 V42 C45 49 40 53 33 53 C27 53 23 49 22.5 44" fill="none" stroke="#F8FAFC" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="45" cy="21" r="3.4" fill="#38BDF8"/>
+  <text x="84" y="45" fill="#F8FAFC" font-family="Inter, IBM Plex Sans Arabic, system-ui, sans-serif" font-size="28" font-weight="700" letter-spacing="1.2">JABRIX</text>
+  <text x="206" y="45" fill="#38BDF8" font-family="Inter, IBM Plex Sans Arabic, system-ui, sans-serif" font-size="28" font-weight="700">AI</text>
 </svg>
