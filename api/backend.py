@@ -363,6 +363,7 @@ class SessionManager:
             return len(to_delete)
 
     def append_turn(self, session_id: str, role: str, content: str, *, language: str | None = None) -> dict[str, Any]:
+        clean_content = redact_secrets(content or "")
         with self._lock:
             sess = self._sessions.get(session_id)
             if not sess:
@@ -371,7 +372,7 @@ class SessionManager:
             sess["messages"].append(
                 {
                     "role": role,
-                    "content": content,
+                    "content": clean_content,
                     "language": language or sess["language"],
                     "timestamp": now,
                 }
@@ -382,7 +383,7 @@ class SessionManager:
                 with closing(self._connect()) as conn, conn:
                     conn.execute(
                         "INSERT INTO prod_messages(session_id, role, content, created_at) VALUES(?, ?, ?, ?)",
-                        (session_id, role, content, now),
+                        (session_id, role, clean_content, now),
                     )
             return {**sess, "messages": list(sess["messages"])}
 
@@ -472,6 +473,7 @@ class NourAIBackend:
         db_path: str | Path | None = None,
         use_capabilities: bool = False,
         gateway: SecureAIGateway | None = None,
+        require_firebase_auth: bool = False,
     ):
         repo_root = Path(__file__).resolve().parents[1]
         default_ckpt = Path("checkpoints/v1_2/nourai_v1_2_model.pt")
@@ -493,9 +495,11 @@ class NourAIBackend:
         self.sessions = SessionManager(db_path=self.db_path)
         self.memories = LongTermMemoryStore(db_path=self.db_path)
         self.rag = LocalDocumentRAGStore(db_path=self.db_path)
+        self.require_firebase_auth = bool(require_firebase_auth)
         self.gateway = gateway or SecureAIGateway(
             max_requests_per_minute=rate_limit_per_minute,
             enable_free_pollinations=False,
+            quota_db_path=self.db_path,
         )
         self._cancel_lock = threading.Lock()
         self._active_cancellations: dict[str, tuple[str, str, threading.Event]] = {}
@@ -523,9 +527,14 @@ class NourAIBackend:
             "status_code": 200,
             "error_code": None,
             "latency_ms": 0.0,
+            "tokens_used": None,
+            "estimated_cost_usd": None,
+            "retry_after_seconds": 0,
+            "stage_trace": "",
         }
 
         def _llm_fn(q: str, ctx: dict[str, Any]) -> str:
+            gw_meta["quota_checked"] = True
             gw_res = self.gateway.generate(
                 q,
                 user_id=user_id,
@@ -538,12 +547,24 @@ class NourAIBackend:
             gw_meta["status_code"] = gw_res.status_code
             gw_meta["error_code"] = gw_res.error_code
             gw_meta["latency_ms"] = gw_res.latency_ms
+            gw_meta["tokens_used"] = gw_res.tokens_used
+            gw_meta["estimated_cost_usd"] = gw_res.estimated_cost_usd
+            gw_meta["retry_after_seconds"] = gw_res.retry_after_seconds
+            gw_meta["stage_trace"] = gw_res.stage_trace
             if gw_res.ok and gw_res.content:
                 return gw_res.content
-            if strict_gateway_only:
+            if (
+                strict_gateway_only
+                or gw_res.status_code in (403, 429)
+                or gw_res.error_code == "QUOTA_STORAGE_FAILURE"
+            ):
                 return ""
             cap_out = self.capabilities.answer(q, language=language, history=history)
             gw_meta["provider"] = "local_capabilities"
+            gw_meta["status_code"] = 200
+            gw_meta["stage_trace"] = self.gateway.format_stage_trace(
+                "local_capabilities", 200, gw_res.latency_ms, None, None
+            )
             return cap_out.get("reply", "")
 
         def _search_fn(q: str) -> tuple[str, list[str]]:
@@ -600,6 +621,15 @@ class NourAIBackend:
             message,
             cancel_check=(cancel_event.is_set if cancel_event else None),
         )
+        trace_str = gw_meta.get("stage_trace") or self.gateway.format_stage_trace(
+            str(gw_meta.get("provider", "local_orchestrator")),
+            int(gw_meta.get("status_code", 200)),
+            float(gw_meta.get("latency_ms", 0.0)),
+            gw_meta.get("tokens_used"),
+            gw_meta.get("estimated_cost_usd"),
+        )
+        if trace_str and trace_str not in report.stages_log:
+            report.stages_log.append(trace_str)
         return report, gw_meta
 
     def get_v3_router(self):
@@ -614,11 +644,23 @@ class NourAIBackend:
         return self._v3_router
 
     def _authenticate(self, headers: dict[str, str]) -> dict[str, Any] | None:
-        auth_header = headers.get("Authorization") or headers.get("authorization")
-        if auth_header:
+        auth_header = (headers.get("Authorization") or headers.get("authorization") or "").strip()
+        raw_tok = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else auth_header
+        if raw_tok:
+            # 1. Try 3-segment Firebase ID Token verification first
+            if raw_tok.count(".") == 2:
+                try:
+                    return self.gateway.auth_verifier.verify_id_token(raw_tok)
+                except Exception:
+                    return None
+            # 2. If require_firebase_auth is enabled, reject non-Firebase tokens
+            if self.require_firebase_auth:
+                return None
             verified = self.auth.verify_token(auth_header)
             if verified:
                 return verified
+        if self.require_firebase_auth:
+            return None
         cookie_header = headers.get("Cookie") or headers.get("cookie") or ""
         for part in cookie_header.split(";"):
             kv = part.strip().split("=", 1)
@@ -661,10 +703,12 @@ class NourAIBackend:
         sec_headers = {
             "X-Content-Type-Options": "nosniff",
             "X-Frame-Options": "DENY",
+            "Referrer-Policy": "strict-origin-when-cross-origin",
             "Content-Security-Policy": (
                 "default-src 'self'; script-src 'self'; style-src 'self'; "
-                "img-src 'self' data: https:; connect-src 'self' https:; object-src 'none'; "
-                "base-uri 'self'; frame-ancestors 'none'"
+                "img-src 'self' data: https:; "
+                "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.google.com; "
+                "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
             ),
             "Cache-Control": "no-store",
             "Vary": "Origin",
@@ -696,8 +740,9 @@ class NourAIBackend:
                     f"default-src 'self'; script-src {script_src} https://cdnjs.cloudflare.com; "
                     f"style-src {style_src} https://fonts.googleapis.com; "
                     "font-src 'self' https://fonts.gstatic.com data:; "
-                    "img-src 'self' data: https:; connect-src 'self' https:; object-src 'none'; "
-                    "base-uri 'self'; frame-ancestors 'none'"
+                    "img-src 'self' data: https:; "
+                    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.google.com; "
+                    "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
                 ),
             }
             return 200, ui_headers, html_body
@@ -715,7 +760,29 @@ class NourAIBackend:
             cc_path = self._repo_root / "ui" / "control_center.html"
             if cc_path.is_file():
                 cc_html = cc_path.read_text(encoding="utf-8")
-                return 200, {**sec_headers, "Content-Type": "text/html; charset=utf-8"}, cc_html
+                cc_script_hashes = [
+                    f"'sha256-{base64.b64encode(hashlib.sha256(m.encode('utf-8')).digest()).decode('ascii')}'"
+                    for m in re.findall(r"<script>([\s\S]*?)</script>", cc_html)
+                ]
+                cc_style_hashes = [
+                    f"'sha256-{base64.b64encode(hashlib.sha256(m.encode('utf-8')).digest()).decode('ascii')}'"
+                    for m in re.findall(r"<style>([\s\S]*?)</style>", cc_html)
+                ]
+                cc_script_src = " ".join(["'self'"] + cc_script_hashes)
+                cc_style_src = " ".join(["'self'"] + cc_style_hashes)
+                cc_headers = {
+                    **sec_headers,
+                    "Content-Type": "text/html; charset=utf-8",
+                    "Content-Security-Policy": (
+                        f"default-src 'self'; script-src {cc_script_src}; "
+                        f"style-src {cc_style_src} https://fonts.googleapis.com; "
+                        "font-src 'self' https://fonts.gstatic.com data:; "
+                        "img-src 'self' data: https:; "
+                        "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.google.com; "
+                        "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+                    ),
+                }
+                return 200, cc_headers, cc_html
 
         if method == "GET" and route == "/googleba5e2e501ed82fe6.html":
             return (
@@ -842,6 +909,8 @@ class NourAIBackend:
             return 200, sec_headers, {"access_token": token, "token_type": "Bearer", "user": user}
 
         if method == "POST" and route == "/api/v1/auth/guest":
+            if self.require_firebase_auth:
+                return 401, sec_headers, {"error": "authentication required; unverified guest tokens are disabled"}
             guest_allowed, guest_rem = self.rate_limiter.allow(f"guest:{client_ip}")
             sec_headers["X-RateLimit-Remaining"] = str(guest_rem)
             if not guest_allowed:
@@ -865,7 +934,7 @@ class NourAIBackend:
         if not claims:
             return 401, sec_headers, {"error": "authentication required; provide valid Bearer token"}
 
-        rate_key = f"{claims['sub']}:{client_ip}"
+        rate_key = str(claims["sub"])
         allowed, remaining = self.rate_limiter.allow(rate_key)
         sec_headers["X-RateLimit-Remaining"] = str(remaining)
         if not allowed:
@@ -1022,6 +1091,18 @@ class NourAIBackend:
                 return 403, sec_headers, {"error": "origin not allowed by CORS policy"}
             if "gemini_api_key" in body or "api_key" in body or "openai_api_key" in body:
                 return 400, sec_headers, {"error": "client API keys are forbidden; gateway uses server environment keys only"}
+            client_uid = (
+                body.get("uid")
+                or body.get("user_id")
+                or headers.get("X-User-Id")
+                or headers.get("x-user-id")
+                or headers.get("X-UID")
+                or headers.get("x-uid")
+                or headers.get("X-Firebase-UID")
+                or headers.get("x-firebase-uid")
+            )
+            if client_uid is not None and str(client_uid).strip() != str(claims["sub"]):
+                return 403, sec_headers, {"error": "uid impersonation is forbidden; identity is bound to verified token"}
 
             message = str(body.get("message", "")).strip()
             if not message:
@@ -1079,17 +1160,25 @@ class NourAIBackend:
                     strict_gateway_only=strict_gw,
                 )
                 elapsed_ms = round((time.perf_counter() - t_gw0) * 1000.0, 2)
-                if gw_meta.get("status_code") == 429 and not report.verified:
-                    return 429, sec_headers, {
-                        "error": "rate limit or user quota exceeded on gateway",
-                        "error_code": gw_meta.get("error_code") or "RATE_LIMIT_EXCEEDED",
+                if not gw_meta.get("quota_checked"):
+                    q_ok, q_err, _, q_retry = self.gateway.quota.check_and_consume(claims["sub"])
+                    if not q_ok:
+                        gw_meta["status_code"] = 503 if q_err == "QUOTA_STORAGE_FAILURE" else 429
+                        gw_meta["error_code"] = q_err
+                        gw_meta["retry_after_seconds"] = q_retry
+                gw_status = int(gw_meta.get("status_code") or 200)
+                if gw_status in (403, 429) or gw_meta.get("error_code") == "QUOTA_STORAGE_FAILURE":
+                    if gw_meta.get("retry_after_seconds"):
+                        sec_headers["Retry-After"] = str(int(gw_meta["retry_after_seconds"]))
+                    return gw_status, sec_headers, {
+                        "error": "request rejected by gateway policy or quota",
+                        "error_code": gw_meta.get("error_code") or "GATEWAY_POLICY_REJECTED",
+                        "stages_log": report.stages_log,
                     }
                 if strict_gw and not report.verified and not report.cancelled:
-                    status_out = int(gw_meta.get("status_code") or 503)
-                    if status_out < 400:
-                        status_out = 503
+                    status_out = gw_status if gw_status >= 400 else 503
                     return status_out, sec_headers, {
-                        "error": report.final_answer,
+                        "error": redact_secrets(report.final_answer),
                         "error_code": gw_meta.get("error_code") or "UPSTREAM_PROVIDER_FAILED",
                         "verified": False,
                         "stages_log": report.stages_log,
@@ -1112,6 +1201,7 @@ class NourAIBackend:
                 return 200, sec_headers, {
                     "session_id": session_id,
                     "language": language,
+                    "uid": claims["sub"],
                     "response_source": "secure_ai_gateway",
                     "provider": gw_meta.get("provider", "local_orchestrator"),
                     "verified": report.verified,
@@ -1120,6 +1210,8 @@ class NourAIBackend:
                     "tools_used": report.tools_used,
                     "sources": report.sources,
                     "retries": report.retries,
+                    "tokens_used": gw_meta.get("tokens_used"),
+                    "estimated_cost_usd": gw_meta.get("estimated_cost_usd"),
                     "memories_updated": newly_extracted,
                     "memory_count": len(all_user_memories),
                     "stream_chunks": chunks,
@@ -1127,6 +1219,8 @@ class NourAIBackend:
                     "metrics": {
                         "elapsed_ms": elapsed_ms,
                         "gateway_latency_ms": gw_meta.get("latency_ms", 0.0),
+                        "tokens_used": gw_meta.get("tokens_used"),
+                        "estimated_cost_usd": gw_meta.get("estimated_cost_usd"),
                         "mode": "secure_ai_gateway",
                     },
                 }
@@ -1195,15 +1289,6 @@ class NourAIBackend:
 
             if enable_web_search:
                 t_web0 = time.perf_counter()
-                orch_rep, _ = self._run_central_orchestrator(
-                    user_id=claims["sub"],
-                    message=message,
-                    language=language,
-                    history=prior_messages,
-                    user_memories=all_user_memories,
-                    rag_chunks=matched_rag_chunks,
-                    strict_gateway_only=False,
-                )
                 web_out = self.web_engine.answer_with_web(
                     message,
                     language=language,
@@ -1215,6 +1300,18 @@ class NourAIBackend:
                     persona=str(body.get("persona", "general")),
                     allow_cloud_context=allow_cloud_context,
                 )
+                cits_pre = [c.get("url") or c.get("title") or "Wikipedia" for c in (web_out.get("citations") or [])] or ["KnowledgeBase:Local"]
+                orch_web = AutonomousOrchestrator(
+                    search_provider=lambda q: (web_out.get("reply", ""), cits_pre),
+                    translation_provider=lambda q: web_out.get("reply", ""),
+                    llm_provider=lambda q, ctx: web_out.get("reply", ""),
+                )
+                for ch in matched_rag_chunks:
+                    orch_web.platform.knowledge.add_document(
+                        str(ch.get("filename", "document.txt")),
+                        sanitize_untrusted_text(str(ch.get("content", ""))),
+                    )
+                orch_rep = orch_web.run(message)
                 web_elapsed_ms = round((time.perf_counter() - t_web0) * 1000.0, 3)
                 if orch_rep.verified and ("math_stats" in orch_rep.tools_used or "document_rag" in orch_rep.tools_used):
                     reply_text = orch_rep.final_answer

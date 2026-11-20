@@ -32,7 +32,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
     ],
 )
 def test_simulated_each_provider_success_and_no_key_leak(
-    provider_name: str, env_key: str, fake_key: str, expected_model: str
+    provider_name: str, env_key: str, fake_key: str, expected_model: str, tmp_path: Path
 ):
     def _mock_transport(url: str, method: str, headers: dict[str, str], body: dict[str, Any], timeout: float) -> tuple[int, str]:
         if provider_name == "gemini":
@@ -45,8 +45,14 @@ def test_simulated_each_provider_success_and_no_key_leak(
         env_overrides={env_key: fake_key},
         http_transport=_mock_transport,
         enable_free_pollinations=False,
+        allow_paid_providers=(provider_name == "openai"),
+        quota_db_path=tmp_path / f"q_{provider_name}.sqlite3",
     )
-    res = gw.generate("اشرح خوارزمية البحث الثنائي", user_id="u_test_1")
+    res = gw.generate(
+        "اشرح خوارزمية البحث الثنائي",
+        user_id="u_test_1",
+        allow_paid_for_request=(provider_name == "openai"),
+    )
     assert res.ok is True
     assert res.provider == provider_name
     assert res.model == expected_model
@@ -67,7 +73,7 @@ def test_simulated_each_provider_success_and_no_key_leak(
     (500, "HTTP_500_UPSTREAM_ERROR"),
     (503, "HTTP_503_UPSTREAM_ERROR"),
 ])
-def test_simulated_http_error_codes_and_no_fake_answer(http_code: int, expected_err_code: str):
+def test_simulated_http_error_codes_and_no_fake_answer(http_code: int, expected_err_code: str, tmp_path: Path):
     def _failing_transport(url: str, method: str, headers: dict[str, str], body: dict[str, Any], timeout: float) -> tuple[int, str]:
         return http_code, json.dumps({"error": f"Simulated HTTP {http_code}"})
 
@@ -75,6 +81,7 @@ def test_simulated_http_error_codes_and_no_fake_answer(http_code: int, expected_
         env_overrides={"GEMINI_API_KEY": "AIzaFakeKey1234567890123456"},
         http_transport=_failing_transport,
         enable_free_pollinations=False,
+        quota_db_path=tmp_path / f"q_err_{http_code}.sqlite3",
     )
     res = gw.generate("ما هو الحوسبة الكمومية؟", user_id="u_err")
     assert res.ok is False
@@ -83,7 +90,7 @@ def test_simulated_http_error_codes_and_no_fake_answer(http_code: int, expected_
     assert res.content == ""
 
 
-def test_simulated_multi_provider_failover_chain_and_timeout_disconnect():
+def test_simulated_multi_provider_failover_chain_and_timeout_disconnect(tmp_path: Path):
     calls: list[str] = []
 
     def _chain_transport(url: str, method: str, headers: dict[str, str], body: dict[str, Any], timeout: float) -> tuple[int, str]:
@@ -110,8 +117,10 @@ def test_simulated_multi_provider_failover_chain_and_timeout_disconnect():
         },
         http_transport=_chain_transport,
         enable_free_pollinations=False,
+        allow_paid_providers=True,
+        quota_db_path=tmp_path / "q_chain.sqlite3",
     )
-    res = gw.generate("سؤال اختبار التبديل التلقائي", user_id="u_failover")
+    res = gw.generate("سؤال اختبار التبديل التلقائي", user_id="u_failover", allow_paid_for_request=True)
     assert res.ok is True
     assert res.provider == "openai"
     assert calls == ["gemini", "groq", "openrouter", "openai"]
@@ -122,16 +131,17 @@ def test_simulated_multi_provider_failover_chain_and_timeout_disconnect():
     assert "sk-secretLeakAttempt" not in telemetry_str
 
 
-def test_simulated_rate_limiting_per_user_quota_and_cancellation():
+def test_simulated_rate_limiting_per_user_quota_and_cancellation(tmp_path: Path):
     def _ok_transport(url: str, method: str, headers: dict[str, str], body: dict[str, Any], timeout: float) -> tuple[int, str]:
         return 200, json.dumps({"choices": [{"message": {"content": "إجابة سريعة"}}]})
 
     gw = SecureAIGateway(
-        env_overrides={"OPENAI_API_KEY": "sk-FakeQuotaKey1234567890123456"},
+        env_overrides={"GROQ_API_KEY": "gsk_FakeQuotaKey1234567890123456"},
         http_transport=_ok_transport,
         max_requests_per_minute=3,
         max_daily_quota_per_user=4,
         enable_free_pollinations=False,
+        quota_db_path=tmp_path / "q_rate.sqlite3",
     )
     for _ in range(3):
         r = gw.generate("مرحبا", user_id="u_limited")

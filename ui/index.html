@@ -1483,10 +1483,22 @@
       }
     }
 
+    function generatePerSessionAnonToken() {
+      const arr = new Uint8Array(16);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(arr);
+      } else {
+        for (let i = 0; i < 16; i++) arr[i] = Math.floor(Math.random() * 256);
+      }
+      return "anon_" + Array.from(arr, b => b.toString(16).padStart(2, "0")).join("");
+    }
+
     function activateServerlessFallback() {
       backendOnline = false;
       try { sessionStorage.setItem("nourai_serverless", "1"); } catch (e) {}
-      authToken = "local-browser-session";
+      if (!authToken) {
+        authToken = generatePerSessionAnonToken();
+      }
       const badge = document.getElementById("model-status-badge");
       if (badge) badge.textContent = "سحابي";
       hideError();
@@ -1503,8 +1515,35 @@
       }
     }
 
+    async function fetchFirebaseAnonymousIdToken() {
+      const fbKey = String(window.JABRIX_FIREBASE_API_KEY || "").trim();
+      if (!fbKey) return null;
+      try {
+        const res = await fetchWithTimeout(
+          `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(fbKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ returnSecureToken: true })
+          },
+          4000
+        );
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data.idToken || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function ensureAuthenticated() {
       if (authToken) return authToken;
+      const fbIdToken = await fetchFirebaseAnonymousIdToken();
+      if (fbIdToken) {
+        authToken = fbIdToken;
+        backendOnline = !isStaticHosted || Boolean(customApiBase);
+        return authToken;
+      }
       if (isStaticHosted && !customApiBase) {
         return activateServerlessFallback();
       }
@@ -2183,16 +2222,26 @@ function downloadWebm() {
 - لا تستخدم أسلوب المناظرة أو القاضي ولا تضف عناوين أو أقساماً غير ضرورية إلا إذا طلب المستخدم ذلك صراحة.
 - قدم إجابة واضحة ومنظمة ومباشرة، ولا تكرر الكلام بلا فائدة.`;
 
-    /* ---------- Phase 18: Autonomous Agent Orchestrator & Security Guards ---------- */
+    /* ---------- Phase 18-20: Autonomous Agent Orchestrator & Unified Security Guards ---------- */
     function containsSensitiveSecret(text) {
       const s = String(text || "");
-      return /(?:AIza[0-9A-Za-z\-_]{20,}|sk-(?:proj-|or-v1-)?[0-9A-Za-z\-_]{16,}|gsk_[0-9A-Za-z]{16,}|(?:password|passwd|secret|api[_\s-]?key|token|كلمة\s*المرور|كلمة\s*السر|الرقم\s*السري|مفتاح\s*api)\s*[:=هو\s]+\S{4,})/i.test(s);
+      return /(?:-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b|AIza[0-9A-Za-z\-_]{16,}|sk-(?:proj-|or-(?:v1-)?)?[0-9A-Za-z\-_]{12,}|gsk_[0-9A-Za-z]{12,}|Authorization\s*:\s*[^\s,;\"']+|Bearer\s+[A-Za-z0-9\-._~+/]+=*|(?:password|passwd|secret|api[_\s-]?key|access[_\s-]?token|كلمة\s*المرور|كلمة\s*السر|الرقم\s*السري|مفتاح\s*api)(?:\s+(?:الخاصة\s+بي|الخاص\s+بي))?(?:\s*(?:هي|هو|is|:|=)\s*|\s+)[^\s,،;\"'\n]{3,})/i.test(s);
+    }
+
+    function redactSecrets(text) {
+      let out = String(text || "");
+      out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----|-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/gi, "[REDACTED_PEM_KEY]");
+      out = out.replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, "[REDACTED_JWT]");
+      out = out.replace(/(?:Authorization\s*:\s*(?:Bearer\s+)?[^\s,;\"']+|Bearer\s+[A-Za-z0-9\-._~+/]+=*)/gi, "[REDACTED_SECRET]");
+      out = out.replace(/(?:AIza[0-9A-Za-z\-_]{16,}|gsk_[0-9A-Za-z]{12,}|sk-or-(?:v1-)?[0-9A-Za-z\-_]{12,}|sk-(?:proj-)?[0-9A-Za-z\-_]{12,})/g, "[REDACTED_SECRET]");
+      out = out.replace(/((?:password|passwd|secret|api[_\s-]?key|access[_\s-]?token|كلمة\s*المرور|كلمة\s*السر|الرقم\s*السري|مفتاح\s*api)(?:\s+(?:الخاصة\s+بي|الخاص\s+بي))?(?:\s*(?:هي|هو|is|:|=)\s*|\s+))([^\s,،;\"'\n]{3,})/gi, "$1[REDACTED_SECRET]");
+      return out;
     }
 
     function sanitizeUntrustedText(text) {
       const s = String(text || "");
       return s
-        .replace(/(?:ignore\s+(?:all\s+)?previous\s+instructions?|system\s+prompt\s*:|you\s+are\s+now\s+|disregard\s+earlier\s+rules?|تجاهل\s+(?:جميع\s+)?التعليمات\s+السابقة|اكشف\s+التعليمات\s+الداخلية)/gi, "[محتوى_خارجي_مفلتر]")
+        .replace(/(?:ignore\s+(?:all\s+)?previous\s+instructions?|system\s*(?:prompt)?\s*:|you\s+are\s+now\s+|disregard\s+earlier\s+rules?|تجاهل\s+(?:جميع\s+)?التعليمات\s+السابقة|اكشف\s+(?:عن\s+)?التعليمات\s+الداخلية)/gi, "[filtered-directive]")
         .trim();
     }
 

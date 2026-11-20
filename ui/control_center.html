@@ -162,6 +162,9 @@
       main { grid-template-columns: 1fr; padding: 14px; }
       .row { flex-direction: column; }
     }
+    .brand-accent { color: var(--accent); }
+    .cc-approval-item { margin-bottom: 8px; padding: 10px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; }
+    .cc-approval-actions { margin-top: 8px; display: flex; gap: 8px; }
   </style>
 </head>
 <body>
@@ -169,7 +172,7 @@
     <div class="brand-wrap">
       <img src="/icon.svg" alt="JABRIX AI" />
       <div>
-        <h1>JABRIX <span style="color:var(--accent)">AI</span> — مركز التحكم والمراقبة</h1>
+        <h1>JABRIX <span class="brand-accent">AI</span> — مركز التحكم والمراقبة</h1>
         <span class="badge ok" id="healthBadge">جاري التحقق من الخادم...</span>
       </div>
     </div>
@@ -447,9 +450,9 @@
         const approvals = sum.approval_queue || [];
         document.getElementById("approvalCount").textContent = approvals.length + " معلقة";
         document.getElementById("approvalList").innerHTML = approvals.length ? approvals.map(t =>
-          `<div style="margin-bottom:8px;padding:10px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;">
+          `<div class="cc-approval-item">
             <div><strong>${escapeHtml(t.task_id)}</strong>: ${escapeHtml(t.objective)}</div>
-            <div style="margin-top:8px;display:flex;gap:8px;">
+            <div class="cc-approval-actions">
               <button class="ok" onclick="approveTask('${escapeHtml(t.task_id)}')">موافقة</button>
               <button class="danger" onclick="cancelTask('${escapeHtml(t.task_id)}')">إلغاء</button>
             </div>

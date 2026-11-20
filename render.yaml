@@ -14,6 +14,18 @@ services:
         value: "127.0.0.1,10.0.0.0/8,172.16.0.0/12"
       - key: NOURAI_MAX_BODY_BYTES
         value: "2097152"
+      - key: FIREBASE_PROJECT_ID
+        value: "ypyai-95ca7"
+      - key: ALLOW_PAID_PROVIDERS
+        value: "false"
+      - key: PAID_KILL_SWITCH
+        value: "false"
+      - key: GLOBAL_DAILY_CAP
+        value: "2000"
+      - key: PAID_DAILY_REQUEST_CAP
+        value: "50"
+      - key: PAID_DAILY_COST_USD_CAP
+        value: "1.00"
       - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY

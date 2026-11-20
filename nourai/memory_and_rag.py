@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 
-from nourai.orchestrator import contains_sensitive_secret, sanitize_untrusted_text
+from nourai.orchestrator import contains_sensitive_secret, redact_secrets, sanitize_untrusted_text
 
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
@@ -251,7 +251,7 @@ class LocalDocumentRAGStore:
 
     def ingest_document(self, user_id: str, filename: str, content: str) -> dict[str, Any]:
         clean_name = Path(filename or "document.txt").name
-        clean_text = sanitize_untrusted_text((content or "").strip())
+        clean_text = redact_secrets(sanitize_untrusted_text((content or "").strip()))
         if not clean_text:
             raise ValueError("document content cannot be empty")
         chunks = self._chunk_text(clean_text)

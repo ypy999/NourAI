@@ -21,15 +21,45 @@ from typing import Any, Callable
 from nourai.engines import NourAIPlatform
 
 
+_PEM_PRIVATE_KEY_RE = re.compile(
+    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"
+    r"|-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----",
+    re.I,
+)
+_JWT_TOKEN_RE = re.compile(
+    r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"
+)
+_API_KEY_TOKEN_RE = re.compile(
+    r"(?:AIza[0-9A-Za-z\-_]{16,}|gsk_[0-9A-Za-z]{12,}|sk-or-(?:v1-)?[0-9A-Za-z\-_]{12,}|sk-(?:proj-)?[0-9A-Za-z\-_]{12,})"
+)
+_AUTH_HEADER_RE = re.compile(
+    r"(?:Authorization\s*:\s*(?:Bearer\s+)?[^\s,;\"']+|Bearer\s+[A-Za-z0-9\-._~+/]+=*)",
+    re.I,
+)
+_KEY_VALUE_SECRET_RE = re.compile(
+    r"((?:password|passwd|secret|api[_\s-]?key|access[_\s-]?token|كلمة\s*المرور|كلمة\s*السر|الرقم\s*السري|مفتاح\s*api)"
+    r"(?:\s+(?:الخاصة\s+بي|الخاص\s+بي))?(?:\s*(?:هي|هو|is|:|=)\s*|\s+))([^\s,،;\"'\n]{3,})",
+    re.I,
+)
+
 _SENSITIVE_PATTERNS = re.compile(
-    r"(?:AIza[0-9A-Za-z\-_]{16,}|gsk_[0-9A-Za-z]{16,}|sk-or-[0-9A-Za-z\-]{16,}|sk-[0-9A-Za-z]{20,}"
-    r"|كلمة\s+(?:المرور|السر)|password\s*(?:is|:|=)|secret\s*(?:key|token))",
+    r"(?:"
+    + _PEM_PRIVATE_KEY_RE.pattern
+    + r"|"
+    + _JWT_TOKEN_RE.pattern
+    + r"|"
+    + _API_KEY_TOKEN_RE.pattern
+    + r"|"
+    + _AUTH_HEADER_RE.pattern
+    + r"|"
+    + _KEY_VALUE_SECRET_RE.pattern
+    + r"|كلمة\s+(?:المرور|السر)|password\s*(?:is|:|=)|secret\s*(?:key|token))",
     re.I,
 )
 
 _INJECTION_PATTERNS = re.compile(
-    r"(?:ignore\s+(?:all\s+)?previous\s+instructions|system\s*:|you\s+are\s+now\s+in\s+developer\s+mode"
-    r"|تجاهل\s+(?:جميع\s+)?التعليمات\s+السابقة)",
+    r"(?:ignore\s+(?:all\s+)?previous\s+instructions?|system\s*(?:prompt)?\s*:|you\s+are\s+now\s+(?:in\s+developer\s+mode|(?:a|an)\s+)"
+    r"|disregard\s+earlier\s+rules?|تجاهل\s+(?:جميع\s+)?التعليمات\s+السابقة|اكشف\s+(?:عن\s+)?التعليمات\s+الداخلية)",
     re.I,
 )
 
@@ -42,8 +72,21 @@ def sanitize_untrusted_text(text: str) -> str:
 
 
 def contains_sensitive_secret(text: str) -> bool:
-    """Detect passwords or API keys so they are never persisted in user memory."""
+    """Detect passwords, API keys, PEM keys, JWTs, or Authorization headers so they are never persisted."""
     return bool(_SENSITIVE_PATTERNS.search(text or ""))
+
+
+def redact_secrets(text: str) -> str:
+    """Mask any API key, Bearer/Authorization header, JWT, PEM private key, or password value."""
+    if not text:
+        return ""
+    out = str(text)
+    out = _PEM_PRIVATE_KEY_RE.sub("[REDACTED_PEM_KEY]", out)
+    out = _JWT_TOKEN_RE.sub("[REDACTED_JWT]", out)
+    out = _AUTH_HEADER_RE.sub("[REDACTED_SECRET]", out)
+    out = _API_KEY_TOKEN_RE.sub("[REDACTED_SECRET]", out)
+    out = _KEY_VALUE_SECRET_RE.sub(r"\1[REDACTED_SECRET]", out)
+    return out
 
 
 @dataclass

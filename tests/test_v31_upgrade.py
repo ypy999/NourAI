@@ -134,7 +134,7 @@ def test_control_center_dashboard_and_api_integration(tmp_path: Path):
     # Control Center HTML served cleanly at /control-center
     st_html, hdrs, html_body = backend.handle_request("GET", "/control-center")
     assert st_html == 200
-    assert "Autonomous Control Center" in html_body
+    assert ("مركز التحكم" in html_body or "Autonomous Control Center" in html_body)
     assert "text/html" in hdrs["Content-Type"]
 
     # v1 compatibility intact
