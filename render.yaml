@@ -14,3 +14,11 @@ services:
         value: "127.0.0.1,10.0.0.0/8,172.16.0.0/12"
       - key: NOURAI_MAX_BODY_BYTES
         value: "2097152"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

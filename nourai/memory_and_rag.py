@@ -15,6 +15,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 
+from nourai.orchestrator import contains_sensitive_secret, sanitize_untrusted_text
+
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_DOCX_XML_BYTES = 10 * 1024 * 1024
@@ -90,13 +92,13 @@ MEMORY_PATTERNS_FR = [
 def extract_memories_from_message(message: str) -> list[str]:
     """Automatically detect personal facts or explicit 'remember that...' instructions from user input."""
     text = (message or "").strip()
-    if not text:
+    if not text or contains_sensitive_secret(text) or re.search(r"[؟?]", text):
         return []
     extracted: list[str] = []
     for pattern, template in MEMORY_PATTERNS_AR + MEMORY_PATTERNS_EN + MEMORY_PATTERNS_FR:
         for m in re.finditer(pattern, text, flags=re.IGNORECASE):
             val = m.group(1).strip()
-            if val:
+            if val and not contains_sensitive_secret(val):
                 fact = template.format(val)
                 if fact not in extracted:
                     extracted.append(fact)
@@ -136,9 +138,11 @@ class LongTermMemoryStore:
             )
 
     def add_memory(self, user_id: str, fact: str) -> dict[str, Any]:
-        clean = fact.strip()
+        clean = sanitize_untrusted_text(fact.strip())
         if not clean:
             raise ValueError("memory fact cannot be empty")
+        if contains_sensitive_secret(clean):
+            raise ValueError("sensitive secret or password cannot be stored in memory")
         mem_id = hashlib.sha256(f"{user_id}:{clean.lower()}".encode("utf-8")).hexdigest()[:16]
         now = time.time()
         record = {"memory_id": mem_id, "user_id": user_id, "fact": clean, "created_at": now}
@@ -247,7 +251,7 @@ class LocalDocumentRAGStore:
 
     def ingest_document(self, user_id: str, filename: str, content: str) -> dict[str, Any]:
         clean_name = Path(filename or "document.txt").name
-        clean_text = (content or "").strip()
+        clean_text = sanitize_untrusted_text((content or "").strip())
         if not clean_text:
             raise ValueError("document content cannot be empty")
         chunks = self._chunk_text(clean_text)

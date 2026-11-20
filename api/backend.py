@@ -17,6 +17,7 @@ import time
 from typing import Any
 from urllib.parse import urlparse
 
+from api.gateway import SecureAIGateway, redact_secrets
 from inference.engine import GenerationConfig, InferenceEngine, StreamChunk
 from nourai.capabilities import NourAICapabilityEngine
 from nourai.memory_and_rag import (
@@ -25,6 +26,7 @@ from nourai.memory_and_rag import (
     extract_memories_from_message,
     extract_text_from_binary_upload,
 )
+from nourai.orchestrator import AutonomousOrchestrator, contains_sensitive_secret, sanitize_untrusted_text
 from nourai.web_search import NourAIWebAndSmartEngine
 
 
@@ -469,6 +471,7 @@ class NourAIBackend:
         secret_key: str | None = None,
         db_path: str | Path | None = None,
         use_capabilities: bool = False,
+        gateway: SecureAIGateway | None = None,
     ):
         repo_root = Path(__file__).resolve().parents[1]
         default_ckpt = Path("checkpoints/v1_2/nourai_v1_2_model.pt")
@@ -490,11 +493,114 @@ class NourAIBackend:
         self.sessions = SessionManager(db_path=self.db_path)
         self.memories = LongTermMemoryStore(db_path=self.db_path)
         self.rag = LocalDocumentRAGStore(db_path=self.db_path)
+        self.gateway = gateway or SecureAIGateway(
+            max_requests_per_minute=rate_limit_per_minute,
+            enable_free_pollinations=False,
+        )
         self._cancel_lock = threading.Lock()
         self._active_cancellations: dict[str, tuple[str, str, threading.Event]] = {}
         self._repo_root = repo_root
         self._v3_router = None
         self.openapi = build_openapi_spec()
+
+    def _run_central_orchestrator(
+        self,
+        *,
+        user_id: str,
+        message: str,
+        language: str,
+        history: list[dict[str, Any]],
+        user_memories: list[str],
+        rag_chunks: list[dict[str, Any]],
+        preferred_provider: str | None = None,
+        temperature: float = 0.7,
+        cancel_event: threading.Event | None = None,
+        strict_gateway_only: bool = False,
+    ) -> tuple[Any, dict[str, Any]]:
+        """Execute request through the single central AutonomousOrchestrator + SecureAIGateway."""
+        gw_meta: dict[str, Any] = {
+            "provider": "local_orchestrator",
+            "status_code": 200,
+            "error_code": None,
+            "latency_ms": 0.0,
+        }
+
+        def _llm_fn(q: str, ctx: dict[str, Any]) -> str:
+            gw_res = self.gateway.generate(
+                q,
+                user_id=user_id,
+                history=history,
+                preferred_provider=preferred_provider,
+                temperature=temperature,
+                cancel_check=cancel_event.is_set if cancel_event else None,
+            )
+            gw_meta["provider"] = gw_res.provider
+            gw_meta["status_code"] = gw_res.status_code
+            gw_meta["error_code"] = gw_res.error_code
+            gw_meta["latency_ms"] = gw_res.latency_ms
+            if gw_res.ok and gw_res.content:
+                return gw_res.content
+            if strict_gateway_only:
+                return ""
+            cap_out = self.capabilities.answer(q, language=language, history=history)
+            gw_meta["provider"] = "local_capabilities"
+            return cap_out.get("reply", "")
+
+        def _search_fn(q: str) -> tuple[str, list[str]]:
+            if strict_gateway_only and self.gateway.configured_providers():
+                gw_res = self.gateway.generate(
+                    f"ابحث وأجب بمعلومات موثقة عن: {q}",
+                    user_id=user_id,
+                    history=history,
+                    preferred_provider=preferred_provider,
+                    temperature=temperature,
+                    cancel_check=cancel_event.is_set if cancel_event else None,
+                )
+                gw_meta["provider"] = gw_res.provider
+                gw_meta["status_code"] = gw_res.status_code
+                gw_meta["error_code"] = gw_res.error_code
+                if gw_res.ok and gw_res.content:
+                    return gw_res.content, [f"Gateway:{gw_res.provider}"]
+                return "", []
+            web_out = self.web_engine.answer_with_web(
+                q,
+                language=language,
+                history=history,
+                enable_web_search=True,
+                gemini_api_key=None,
+                user_memories=user_memories,
+                rag_chunks=rag_chunks,
+                allow_cloud_context=False,
+            )
+            cits = [c.get("url") or c.get("title") or "Wikipedia" for c in (web_out.get("citations") or [])]
+            if not cits:
+                cits = ["KnowledgeBase:Local"]
+            return web_out.get("reply", ""), cits
+
+        def _trans_fn(q: str) -> str:
+            return _llm_fn(q, {"mode": "translation"})
+
+        orch = AutonomousOrchestrator(
+            search_provider=_search_fn,
+            translation_provider=_trans_fn,
+            llm_provider=_llm_fn,
+        )
+        for mem in user_memories:
+            if not contains_sensitive_secret(mem):
+                orch.platform.memory._items.append(mem)
+        for ch in rag_chunks:
+            orch.platform.knowledge.add_document(
+                str(ch.get("filename", "document.txt")),
+                sanitize_untrusted_text(str(ch.get("content", ""))),
+            )
+        for h in history[-10:]:
+            orch._history.append({"role": str(h.get("role", "user")), "content": str(h.get("content", ""))})
+
+        report = orch.run(
+            message,
+            cancel_check=(cancel_event.is_set if cancel_event else None),
+        )
+        return report, gw_meta
 
     def get_v3_router(self):
         if self._v3_router is None:
@@ -587,13 +693,23 @@ class NourAIBackend:
                 **sec_headers,
                 "Content-Type": "text/html; charset=utf-8",
                 "Content-Security-Policy": (
-                    f"default-src 'self'; script-src {script_src}; "
-                    f"style-src {style_src}; "
+                    f"default-src 'self'; script-src {script_src} https://cdnjs.cloudflare.com; "
+                    f"style-src {style_src} https://fonts.googleapis.com; "
+                    "font-src 'self' https://fonts.gstatic.com data:; "
                     "img-src 'self' data: https:; connect-src 'self' https:; object-src 'none'; "
                     "base-uri 'self'; frame-ancestors 'none'"
                 ),
             }
             return 200, ui_headers, html_body
+
+        if method == "GET" and route == "/jabrix-tokens.css":
+            tokens_path = self._repo_root / "ui" / "jabrix-tokens.css"
+            if tokens_path.is_file():
+                return (
+                    200,
+                    {**sec_headers, "Content-Type": "text/css; charset=utf-8"},
+                    tokens_path.read_text(encoding="utf-8"),
+                )
 
         if method == "GET" and route == "/control-center":
             cc_path = self._repo_root / "ui" / "control_center.html"
@@ -892,6 +1008,132 @@ class NourAIBackend:
                 except ValueError as exc:
                     return 400, sec_headers, {"error": str(exc)}
 
+        if method == "GET" and route == "/api/v1/gateway/status":
+            return 200, sec_headers, {
+                "status": "ok",
+                "gateway": "SecureAIGateway",
+                "orchestrator": "nourai.orchestrator.AutonomousOrchestrator",
+                "configured_providers": self.gateway.configured_providers(),
+                "telemetry": self.gateway.get_telemetry_summary(),
+            }
+
+        if method == "POST" and route == "/api/v1/gateway/chat":
+            if origin and origin not in allowed_origins and not is_local_origin:
+                return 403, sec_headers, {"error": "origin not allowed by CORS policy"}
+            if "gemini_api_key" in body or "api_key" in body or "openai_api_key" in body:
+                return 400, sec_headers, {"error": "client API keys are forbidden; gateway uses server environment keys only"}
+
+            message = str(body.get("message", "")).strip()
+            if not message:
+                return 400, sec_headers, {"error": "message must be a non-empty string"}
+            if len(message) > 4000:
+                return 400, sec_headers, {"error": "message exceeds maximum allowed length (4000 chars)"}
+            lower_msg = message.lower()
+            if any(pat in lower_msg for pat in SAFETY_BLOCKLIST_PATTERNS):
+                return 400, sec_headers, {"error": "input rejected by security filter"}
+
+            language = str(body.get("language", "arabic")).lower()
+            if language not in ("arabic", "english", "french"):
+                return 400, sec_headers, {"error": "unsupported language; choose arabic, english, or french"}
+
+            session_id = body.get("session_id")
+            if session_id:
+                sess = self.sessions.get_session(str(session_id), user_id=claims["sub"])
+                if not sess:
+                    return 404, sec_headers, {"error": "session not found"}
+            else:
+                sess = self.sessions.create_session(claims["sub"], language=language, title=message[:40])
+                session_id = sess["session_id"]
+
+            prior_messages = list(sess.get("messages", []))
+            self.sessions.append_turn(str(session_id), "user", message, language=language)
+
+            newly_extracted = extract_memories_from_message(message)
+            for fact in newly_extracted:
+                try:
+                    self.memories.add_memory(claims["sub"], fact)
+                except ValueError:
+                    pass
+            all_user_memories = [m["fact"] for m in self.memories.list_memories(claims["sub"])]
+            matched_rag_chunks = self.rag.search_chunks(claims["sub"], message, top_k=3)
+
+            req_cancel_id = secrets.token_hex(8)
+            cancel_event = threading.Event()
+            if bool(body.get("cancel_immediately", False)):
+                cancel_event.set()
+            with self._cancel_lock:
+                self._active_cancellations[req_cancel_id] = (claims["sub"], str(session_id), cancel_event)
+            try:
+                t_gw0 = time.perf_counter()
+                strict_gw = bool(body.get("strict_gateway_only", False))
+                report, gw_meta = self._run_central_orchestrator(
+                    user_id=claims["sub"],
+                    message=message,
+                    language=language,
+                    history=prior_messages,
+                    user_memories=all_user_memories,
+                    rag_chunks=matched_rag_chunks,
+                    preferred_provider=body.get("preferred_provider"),
+                    temperature=float(body.get("temperature", 0.7)),
+                    cancel_event=cancel_event,
+                    strict_gateway_only=strict_gw,
+                )
+                elapsed_ms = round((time.perf_counter() - t_gw0) * 1000.0, 2)
+                if gw_meta.get("status_code") == 429 and not report.verified:
+                    return 429, sec_headers, {
+                        "error": "rate limit or user quota exceeded on gateway",
+                        "error_code": gw_meta.get("error_code") or "RATE_LIMIT_EXCEEDED",
+                    }
+                if strict_gw and not report.verified and not report.cancelled:
+                    status_out = int(gw_meta.get("status_code") or 503)
+                    if status_out < 400:
+                        status_out = 503
+                    return status_out, sec_headers, {
+                        "error": report.final_answer,
+                        "error_code": gw_meta.get("error_code") or "UPSTREAM_PROVIDER_FAILED",
+                        "verified": False,
+                        "stages_log": report.stages_log,
+                        "tools_used": report.tools_used,
+                    }
+
+                reply_text = redact_secrets(report.final_answer)
+                self.sessions.append_turn(str(session_id), "assistant", reply_text, language=language)
+                words = reply_text.split(" ")
+                chunks = [
+                    StreamChunk(
+                        token_id=-1,
+                        text_delta=w if idx_w == len(words) - 1 else (w + " "),
+                        step_index=idx_w + 1,
+                        is_final=(idx_w == len(words) - 1),
+                        finish_reason="gateway_complete" if idx_w == len(words) - 1 else None,
+                    ).to_dict()
+                    for idx_w, w in enumerate(words)
+                ]
+                return 200, sec_headers, {
+                    "session_id": session_id,
+                    "language": language,
+                    "response_source": "secure_ai_gateway",
+                    "provider": gw_meta.get("provider", "local_orchestrator"),
+                    "verified": report.verified,
+                    "cancelled": report.cancelled,
+                    "stages_log": report.stages_log,
+                    "tools_used": report.tools_used,
+                    "sources": report.sources,
+                    "retries": report.retries,
+                    "memories_updated": newly_extracted,
+                    "memory_count": len(all_user_memories),
+                    "stream_chunks": chunks,
+                    "reply": reply_text,
+                    "metrics": {
+                        "elapsed_ms": elapsed_ms,
+                        "gateway_latency_ms": gw_meta.get("latency_ms", 0.0),
+                        "mode": "secure_ai_gateway",
+                    },
+                }
+            finally:
+                with self._cancel_lock:
+                    self._active_cancellations.pop(req_cancel_id, None)
+
         if method == "POST" and route in ("/api/v1/chat", "/api/v1/chat/stream"):
             message = str(body.get("message", "")).strip()
             if not message:
@@ -953,19 +1195,31 @@ class NourAIBackend:
 
             if enable_web_search:
                 t_web0 = time.perf_counter()
+                orch_rep, _ = self._run_central_orchestrator(
+                    user_id=claims["sub"],
+                    message=message,
+                    language=language,
+                    history=prior_messages,
+                    user_memories=all_user_memories,
+                    rag_chunks=matched_rag_chunks,
+                    strict_gateway_only=False,
+                )
                 web_out = self.web_engine.answer_with_web(
                     message,
                     language=language,
                     history=prior_messages,
                     enable_web_search=True,
-                    gemini_api_key=str(body.get("gemini_api_key", "")).strip() or None,
+                    gemini_api_key=None,
                     user_memories=all_user_memories,
                     rag_chunks=matched_rag_chunks,
                     persona=str(body.get("persona", "general")),
                     allow_cloud_context=allow_cloud_context,
                 )
                 web_elapsed_ms = round((time.perf_counter() - t_web0) * 1000.0, 3)
-                reply_text = web_out["reply"]
+                if orch_rep.verified and ("math_stats" in orch_rep.tools_used or "document_rag" in orch_rep.tools_used):
+                    reply_text = orch_rep.final_answer
+                else:
+                    reply_text = web_out["reply"]
                 self.sessions.append_turn(str(session_id), "assistant", reply_text, language=language)
                 if route == "/api/v1/chat/stream":
                     words = reply_text.split(" ")
@@ -986,6 +1240,9 @@ class NourAIBackend:
                         "citations": web_out.get("citations", []),
                         "memories_updated": newly_extracted,
                         "memory_count": len(all_user_memories),
+                        "stages_log": orch_rep.stages_log,
+                        "tools_used": orch_rep.tools_used,
+                        "verified": orch_rep.verified,
                         "stream_chunks": chunks,
                         "reply": reply_text,
                     }
@@ -996,6 +1253,9 @@ class NourAIBackend:
                     "citations": web_out.get("citations", []),
                     "memories_updated": newly_extracted,
                     "memory_count": len(all_user_memories),
+                    "stages_log": orch_rep.stages_log,
+                    "tools_used": orch_rep.tools_used,
+                    "verified": orch_rep.verified,
                     "reply": reply_text,
                     "task": web_out["task"],
                     "metrics": {

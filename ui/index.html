@@ -970,6 +970,49 @@
       border-bottom: 1px solid var(--border);
       background: var(--bg-main);
     }
+    .agent-stage-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 500;
+      line-height: 1.4;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .agent-stage-bar.stage-done {
+      border-color: var(--accent-soft);
+      color: var(--text-muted);
+    }
+    .agent-stage-bar.stage-warn {
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #ef4444;
+    }
+    .agent-stage-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      animation: agentPulse 1.2s ease-in-out infinite;
+    }
+    .agent-stage-bar.stage-done .agent-stage-dot {
+      background: #10b981;
+      animation: none;
+    }
+    .agent-stage-bar.stage-warn .agent-stage-dot {
+      background: #ef4444;
+      animation: none;
+    }
+    @keyframes agentPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
   </style>
 </head>
 <body>
@@ -1202,8 +1245,8 @@
           <input type="number" id="max-tokens-input" value="160" min="4" max="256" step="8" />
         </div>
         <div class="control-group">
-          <label for="gemini-key-input">Gemini API Key (اختياري)</label>
-          <input type="password" id="gemini-key-input" placeholder="AIzaSy..." />
+          <label for="gemini-key-input">بوابة المزود السحابي (تُدار عبر الخادم)</label>
+          <input type="password" id="gemini-key-input" placeholder="Server Environment Managed" disabled />
         </div>
       </div>
     </details>
@@ -2140,11 +2183,89 @@ function downloadWebm() {
 - لا تستخدم أسلوب المناظرة أو القاضي ولا تضف عناوين أو أقساماً غير ضرورية إلا إذا طلب المستخدم ذلك صراحة.
 - قدم إجابة واضحة ومنظمة ومباشرة، ولا تكرر الكلام بلا فائدة.`;
 
+    /* ---------- Phase 18: Autonomous Agent Orchestrator & Security Guards ---------- */
+    function containsSensitiveSecret(text) {
+      const s = String(text || "");
+      return /(?:AIza[0-9A-Za-z\-_]{20,}|sk-(?:proj-|or-v1-)?[0-9A-Za-z\-_]{16,}|gsk_[0-9A-Za-z]{16,}|(?:password|passwd|secret|api[_\s-]?key|token|كلمة\s*المرور|كلمة\s*السر|الرقم\s*السري|مفتاح\s*api)\s*[:=هو\s]+\S{4,})/i.test(s);
+    }
+
+    function sanitizeUntrustedText(text) {
+      const s = String(text || "");
+      return s
+        .replace(/(?:ignore\s+(?:all\s+)?previous\s+instructions?|system\s+prompt\s*:|you\s+are\s+now\s+|disregard\s+earlier\s+rules?|تجاهل\s+(?:جميع\s+)?التعليمات\s+السابقة|اكشف\s+التعليمات\s+الداخلية)/gi, "[محتوى_خارجي_مفلتر]")
+        .trim();
+    }
+
+    const JabrixAgentOrchestrator = {
+      MAX_STEPS: 5,
+      analyzeIntent(query, hasHistory, hasDocs) {
+        const q = String(query || "").trim();
+        const lang = /[\u0600-\u06FF]/.test(q) ? "ar" : (/\b(?:bonjour|merci|pourquoi|comment|traduire|cherche)\b/i.test(q) ? "fr" : "en");
+        const needsMath = /(?:احسب|كم\s+يساوي|الجذر|نسبة\s+مئوية|المتوسط|الوسيط|الانحراف|\bcalculate\b|\bcompute\b|\bsqrt\b|\bmean\b|\bmedian\b|\d+\s*[+\-*/%^]\s*\d+)/i.test(q);
+        const needsTrans = /(?:^ترجم|تَرْجِم|بالانجليزية|بالعربية|بالفرنسية|^translate\b|^traduire\b)/i.test(q);
+        const needsCode = /(?:كود|برمجة|دالة|بايثون|جافاسكربت|خوارزمية|sql|python|javascript|typescript|code|function|algorithm|bug|debug)/i.test(q) && !needsTrans;
+        const needsDocs = Boolean(hasDocs) && /(?:ملف|ملفات|مستند|وثيقة|الكتاب|pdf|docx|المرفوع|المرفق|file|document)/i.test(q);
+        const needsSearch = /(?:ابحث|بحث\s+عن|أحدث|الأخبار|اليوم|2025|2026|2027|من\s+هو|عاصمة|سعر|طقس|search|latest|news|who\s+is|capital\s+of|current|today|prix|actualités)/i.test(q) && !needsMath && !needsTrans;
+        const isFollowUp = Boolean(hasHistory) && /(?:بناءً\s+على|السابقة|السابق|قبل\s+قليل|لخص\s+محادثتنا|based\s+on\s+your\s+previous|follow\s*up)/i.test(q);
+        const isMultiStep = /(?:ثم\s+|وقارن|وأنشئ\s+تقريراً|وقم\s+بـ|compare.*and.*report|search.*and.*summarize|then\s+)/i.test(q);
+        const tools = [];
+        if (isFollowUp) tools.push("memory_context");
+        if (needsDocs) tools.push("document_rag");
+        if (needsMath) tools.push("math_stats");
+        if (needsTrans) tools.push("translation");
+        if (needsSearch) tools.push("web_search");
+        if (needsCode) tools.push("coding_engine");
+        if (!tools.length || isMultiStep) tools.push("llm_synthesis");
+        return {
+          language: lang,
+          needsMath,
+          needsTrans,
+          needsCode,
+          needsDocs,
+          needsSearch,
+          isFollowUp,
+          isMultiStep,
+          recommendedTools: tools.slice(0, this.MAX_STEPS)
+        };
+      },
+      verifyResult(answer) {
+        const txt = String(answer || "").trim();
+        if (txt.length < 2) return { ok: false, reason: "empty" };
+        if (/^(?:<!DOCTYPE html>|<html)/i.test(txt)) return { ok: false, reason: "html_error" };
+        if (/(?:Payment Required|Rate limit exceeded|Too Many Requests)/i.test(txt) && txt.length < 200) {
+          return { ok: false, reason: "provider_error" };
+        }
+        return { ok: true, reason: "verified" };
+      },
+      updateStage(bubbleEl, label, state = "active") {
+        if (!bubbleEl) return;
+        let bar = bubbleEl.querySelector(".agent-stage-bar");
+        if (!bar) {
+          bar = document.createElement("div");
+          bar.className = "agent-stage-bar";
+          bar.setAttribute("role", "status");
+          bar.setAttribute("aria-live", "polite");
+          const dot = document.createElement("span");
+          dot.className = "agent-stage-dot";
+          const txt = document.createElement("span");
+          txt.className = "agent-stage-text";
+          bar.appendChild(dot);
+          bar.appendChild(txt);
+          bubbleEl.insertBefore(bar, bubbleEl.firstChild);
+        }
+        bar.classList.remove("stage-done", "stage-warn");
+        if (state === "done") bar.classList.add("stage-done");
+        if (state === "warn") bar.classList.add("stage-warn");
+        const txtNode = bar.querySelector(".agent-stage-text");
+        if (txtNode) txtNode.textContent = label;
+      }
+    };
+
     /* ---------- 7-Module Cognitive Architecture (NourAICoreEngine) ---------- */
     const NourAILongTermMemory = {
       extractAndStore(text) {
         const t = String(text || "").trim();
-        if (!t || t.length < 4 || /[؟?]/.test(t) || /^(?:ما|ماذا|من|هل|كيف|متى|أين|لماذا|what|who|how|when|where|why)\s+/i.test(t)) return;
+        if (!t || t.length < 4 || containsSensitiveSecret(t) || /[؟?]/.test(t) || /^(?:ما|ماذا|من|هل|كيف|متى|أين|لماذا|what|who|how|when|where|why)\s+/i.test(t)) return;
         const patterns = [
           /(?:اسمي|أنا\s+اسمي|اسمي\s+هو)\s+([^\n،.!?]{2,90})/i,
           /(?:أعمل\s+(?:كـ|في)|وأنا\s+أستاذ|مهنتي|تخصصي)\s+([^\n،.!?]{2,90})/i,
@@ -2546,16 +2667,33 @@ function downloadWebm() {
       } catch (e) {}
     }
 
-    async function generateBrowserReply(text, geminiKey, imgBase64, imgMime) {
+    async function generateBrowserReply(text, geminiKey, imgBase64, imgMime, onStage) {
+      const notifyStage = (label, state = "active") => {
+        if (typeof onStage === "function") onStage(label, state);
+      };
       const q = text.trim();
       const lower = q.toLowerCase();
       const normAr = lower.replace(/[\u064B-\u065F\u0670]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/مادا/g, "ماذا");
       const persona = document.getElementById("persona-select").value;
+      notifyStage("🧠 تحليل الطلب");
       extractBrowserMemories(q);
       NourAILongTermMemory.extractAndStore(q);
       updateDigitalTwinProfile(q);
       const mems = loadLocalMemories();
       const docs = loadLocalDocs();
+      const agentIntent = JabrixAgentOrchestrator.analyzeIntent(q, NourAIContextManager.getTurns(4).length > 0, docs.length > 0);
+      if (agentIntent.isMultiStep || agentIntent.recommendedTools.length > 1) {
+        notifyStage("📋 تخطيط المهمة");
+      }
+      if (agentIntent.needsSearch) {
+        notifyStage("🔍 البحث عن المعلومات");
+      } else if (agentIntent.needsDocs || agentIntent.needsCode || agentIntent.needsMath || agentIntent.needsTrans) {
+        notifyStage("🛠️ تنفيذ الأدوات");
+      }
+      if (stopStreamingFlag) {
+        notifyStage("⚠️ تم إيقاف المهمة", "warn");
+        return "⏹️ تم إيقاف تنفيذ المهمة بناءً على طلبك.";
+      }
 
       // 1. Image Vision Analysis (if user attached an image)
       if (imgBase64) {
@@ -3260,7 +3398,8 @@ function downloadWebm() {
       const selectedMode = document.getElementById("engine-mode-select").value;
       const enableWebSearch = selectedMode === "web_ai" || selectedMode === "team_ai";
       const useFallback = selectedMode === "fallback" || selectedMode === "web_ai" || selectedMode === "team_ai";
-      const geminiKey = (document.getElementById("gemini-key-input").value || "").trim();
+      const geminiKey = "";
+      try { localStorage.removeItem("nourai_gemini_key"); } catch (e) {}
       const assistantObj = appendMessageBubble("assistant", "");
 
       document.getElementById("send-btn").style.display = "none";
@@ -3271,6 +3410,7 @@ function downloadWebm() {
         let payload = null;
         if (backendOnline) {
           try {
+            JabrixAgentOrchestrator.updateStage(assistantObj.bubble, "🧠 تحليل الطلب", "active");
             let reqBody = {
               session_id: activeSessionId,
               language: currentLanguage,
@@ -3278,7 +3418,6 @@ function downloadWebm() {
               enable_web_search: enableWebSearch,
               use_fallback_assistant: useFallback,
               allow_cloud_context: Boolean(document.getElementById("cloud-context-consent-toggle")?.checked),
-              gemini_api_key: geminiKey,
               persona: document.getElementById("persona-select").value,
               strategy: document.getElementById("strategy-select").value,
               temperature: parseFloat(document.getElementById("temperature-input").value),
@@ -3321,6 +3460,13 @@ function downloadWebm() {
         if (payload && payload.stream_chunks && !sentImgB64) {
           activeSessionId = payload.session_id || activeSessionId;
           setCookie("nourai_active_session", activeSessionId, 7);
+          if (Array.isArray(payload.stages_log) && payload.stages_log.length) {
+            for (const st of payload.stages_log) {
+              JabrixAgentOrchestrator.updateStage(assistantObj.bubble, st, st.includes("اكتمال") ? "done" : "active");
+            }
+          } else {
+            JabrixAgentOrchestrator.updateStage(assistantObj.bubble, "✅ اكتمال المهمة", "done");
+          }
           let fullStreamed = "";
           for (const chunk of payload.stream_chunks) {
             if (stopStreamingFlag) break;
@@ -3332,7 +3478,22 @@ function downloadWebm() {
           }
           if (document.getElementById("auto-voice-toggle").checked) speakText(fullStreamed);
         } else {
-          replyText = await generateBrowserReply(text, geminiKey, sentImgB64, sentImgMime);
+          JabrixAgentOrchestrator.updateStage(assistantObj.bubble, "🧠 تحليل الطلب", "active");
+          replyText = await generateBrowserReply(text, geminiKey, sentImgB64, sentImgMime, (stageLabel, stageState) => {
+            JabrixAgentOrchestrator.updateStage(assistantObj.bubble, stageLabel, stageState);
+          });
+          JabrixAgentOrchestrator.updateStage(assistantObj.bubble, "🔎 مراجعة النتائج", "active");
+          const ver = JabrixAgentOrchestrator.verifyResult(replyText);
+          if (!ver.ok && !stopStreamingFlag) {
+            JabrixAgentOrchestrator.updateStage(assistantObj.bubble, "🔄 إعادة المحاولة", "active");
+            replyText = await generateBrowserReply(text, geminiKey, sentImgB64, sentImgMime);
+          }
+          const finalVer = JabrixAgentOrchestrator.verifyResult(replyText);
+          JabrixAgentOrchestrator.updateStage(
+            assistantObj.bubble,
+            stopStreamingFlag ? "⏹️ تم إيقاف المهمة" : (finalVer.ok ? "✅ اكتمال المهمة" : "⚠️ تعذر التحقق الكامل"),
+            stopStreamingFlag || !finalVer.ok ? "warn" : "done"
+          );
           renderFormattedContent(assistantObj.textNode, replyText);
           if (document.getElementById("auto-voice-toggle").checked) speakText(replyText);
           const localList = loadLocalSessions();
@@ -3452,7 +3613,7 @@ function downloadWebm() {
     }
 
     function renderFollowUpChips(bubbleEl, userQuestion) {
-      if (!bubbleEl) return;
+      if (!bubbleEl || containsSensitiveSecret(userQuestion)) return;
       const old = bubbleEl.querySelector(".followup-chips");
       if (old) old.remove();
       const qShort = (userQuestion || "").replace(/[؟?!.]+$/, "").slice(0, 32);
