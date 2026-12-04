@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 from nourai.capabilities import detect_text_language
 from nourai.knowledge.knowledge_graph import KnowledgeGraph
 from nourai.memory.advanced_memory import AdvancedMemoryManager
-from nourai.memory_and_rag import extract_text_from_binary_upload
+from nourai.document_worker import extract_text_in_worker
 from nourai.web_search import NourAIWebAndSmartEngine, validate_public_url
 from .tool_engine import BaseTool, ToolExecutionError, ToolRegistry, ToolSpec
 
@@ -124,7 +124,7 @@ class DocumentAnalysisTool(BaseTool):
             target = _resolve_safe_path(self.workspace_root, str(payload["path"]))
             if not target.is_file():
                 raise ToolExecutionError("document file not found", code="NOT_FOUND")
-            text = extract_text_from_binary_upload(target.name, target.read_bytes())
+            text = extract_text_in_worker(target.name, target.read_bytes())
         if not text.strip():
             raise ToolExecutionError("either non-empty 'text' or valid 'path' is required", code="INVALID_INPUT")
         words = re.findall(r"[\w\u0600-\u06FF]+", text)

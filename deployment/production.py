@@ -342,7 +342,11 @@ def start_live_http_server(
             payload: dict[str, Any] | str,
             started_at: float,
         ) -> None:
-            if enable_tls:
+            peer_ip = self.client_address[0] if self.client_address else ""
+            proxy_networks = _parse_trusted_proxies(trusted_proxies)
+            forwarded_proto = (self.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip().lower()
+            trusted_https_proxy = forwarded_proto == "https" and _ip_in_networks(peer_ip, proxy_networks)
+            if enable_tls or trusted_https_proxy:
                 resp_headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
             monitor.record_request(status_code, (time.perf_counter() - started_at) * 1000.0)
             self.send_response(status_code)

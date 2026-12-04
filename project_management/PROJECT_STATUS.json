@@ -1,0 +1,2330 @@
+{
+  "project_name": "NourAI — Independent Large Language Model Project (repository also contains JABRIX AI hybrid product)",
+  "project_version": {
+    "declared_package": "1.2.0",
+    "active_release": "v1.2.0",
+    "repository_docs": "JABRIX AI v3.x; authoritative relationship unresolved"
+  },
+  "current_stage": "A",
+  "current_phase": "A.P2 — Technical verification and reconciliation",
+  "current_task": "A-02 — Claims versus current evidence",
+  "overall_status": "NEEDS_REVIEW",
+  "overall_progress": 10.4,
+  "progress_basis": "Strict verified task count divided by all tasks in this roadmap.",
+  "stages": [
+    {
+      "stage_id": "A",
+      "name": "Project Audit & Architecture Assessment",
+      "status": "NEEDS_REVIEW",
+      "task_total": 4,
+      "verified_complete_tasks": 1,
+      "progress": 25.0
+    },
+    {
+      "stage_id": "B",
+      "name": "Dataset Infrastructure & Readiness",
+      "status": "PARTIALLY_COMPLETE",
+      "task_total": 4,
+      "verified_complete_tasks": 0,
+      "progress": 0.0
+    },
+    {
+      "stage_id": "C",
+      "name": "Small LLM Architecture",
+      "status": "NEEDS_REVIEW",
+      "task_total": 4,
+      "verified_complete_tasks": 3,
+      "progress": 75.0
+    },
+    {
+      "stage_id": "D",
+      "name": "Training Infrastructure",
+      "status": "NEEDS_REVIEW",
+      "task_total": 4,
+      "verified_complete_tasks": 1,
+      "progress": 25.0
+    },
+    {
+      "stage_id": "E",
+      "name": "Small Model Pretraining",
+      "status": "NEEDS_REVIEW",
+      "task_total": 4,
+      "verified_complete_tasks": 0,
+      "progress": 0.0
+    },
+    {
+      "stage_id": "F",
+      "name": "Evaluation & Quality",
+      "status": "BLOCKED",
+      "task_total": 4,
+      "verified_complete_tasks": 0,
+      "progress": 0.0
+    },
+    {
+      "stage_id": "G",
+      "name": "Inference & Conversation Engine",
+      "status": "PARTIALLY_COMPLETE",
+      "task_total": 4,
+      "verified_complete_tasks": 0,
+      "progress": 0.0
+    },
+    {
+      "stage_id": "H",
+      "name": "Backend & API",
+      "status": "BLOCKED",
+      "task_total": 4,
+      "verified_complete_tasks": 0,
+      "progress": 0.0
+    },
+    {
+      "stage_id": "I",
+      "name": "User Applications",
+      "status": "PARTIALLY_COMPLETE",
+      "task_total": 4,
+      "verified_complete_tasks": 0,
+      "progress": 0.0
+    },
+    {
+      "stage_id": "J",
+      "name": "Security & Production Readiness",
+      "status": "BLOCKED",
+      "task_total": 4,
+      "verified_complete_tasks": 0,
+      "progress": 0.0
+    },
+    {
+      "stage_id": "K",
+      "name": "Model Scaling & Advanced Training",
+      "status": "BLOCKED",
+      "task_total": 4,
+      "verified_complete_tasks": 0,
+      "progress": 0.0
+    },
+    {
+      "stage_id": "L",
+      "name": "General-Purpose LLM",
+      "status": "NOT_STARTED",
+      "task_total": 4,
+      "verified_complete_tasks": 0,
+      "progress": 0.0
+    }
+  ],
+  "phases": [
+    {
+      "phase_id": "A.P1",
+      "stage_id": "A",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "A.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "A.P2",
+      "stage_id": "A",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "A.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "A.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "A.P3",
+      "stage_id": "A",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "A.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "B.P1",
+      "stage_id": "B",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "B.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "B.P2",
+      "stage_id": "B",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "B.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "B.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "B.P3",
+      "stage_id": "B",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "B.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "C.P1",
+      "stage_id": "C",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "C.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "C.P2",
+      "stage_id": "C",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "C.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "C.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "C.P3",
+      "stage_id": "C",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "C.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "D.P1",
+      "stage_id": "D",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "D.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "D.P2",
+      "stage_id": "D",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "D.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "D.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "D.P3",
+      "stage_id": "D",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "D.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "E.P1",
+      "stage_id": "E",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "E.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "E.P2",
+      "stage_id": "E",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "E.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "E.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "E.P3",
+      "stage_id": "E",
+      "name": "Acceptance gate and closure review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "E.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "F.P1",
+      "stage_id": "F",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "F.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "F.P2",
+      "stage_id": "F",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "F.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "F.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "F.P3",
+      "stage_id": "F",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "F.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "G.P1",
+      "stage_id": "G",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "G.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "G.P2",
+      "stage_id": "G",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "G.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "G.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "G.P3",
+      "stage_id": "G",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "G.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "H.P1",
+      "stage_id": "H",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "H.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "H.P2",
+      "stage_id": "H",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "H.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "H.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "H.P3",
+      "stage_id": "H",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "H.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "I.P1",
+      "stage_id": "I",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "I.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "I.P2",
+      "stage_id": "I",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "I.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "I.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "I.P3",
+      "stage_id": "I",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "I.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "J.P1",
+      "stage_id": "J",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "J.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "J.P2",
+      "stage_id": "J",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "J.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "J.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "J.P3",
+      "stage_id": "J",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "J.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "K.P1",
+      "stage_id": "K",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "K.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "K.P2",
+      "stage_id": "K",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "K.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "K.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "K.P3",
+      "stage_id": "K",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "K.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    },
+    {
+      "phase_id": "L.P1",
+      "stage_id": "L",
+      "name": "Inventory and evidence review",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "L.P1.S1",
+          "name": "Scope and artifact inventory",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "L.P2",
+      "stage_id": "L",
+      "name": "Technical verification and reconciliation",
+      "status": "NEEDS_REVIEW",
+      "subphases": [
+        {
+          "subphase_id": "L.P2.S1",
+          "name": "Implementation/evidence verification",
+          "status": "NEEDS_REVIEW"
+        },
+        {
+          "subphase_id": "L.P2.S2",
+          "name": "Gap and limitation reconciliation",
+          "status": "NEEDS_REVIEW"
+        }
+      ]
+    },
+    {
+      "phase_id": "L.P3",
+      "stage_id": "L",
+      "name": "Acceptance gate and closure review",
+      "status": "NOT_STARTED",
+      "subphases": [
+        {
+          "subphase_id": "L.P3.S1",
+          "name": "Exit criteria and approval",
+          "status": "NOT_STARTED"
+        }
+      ]
+    }
+  ],
+  "completed_tasks": [
+    "A-01",
+    "C-01",
+    "C-02",
+    "C-04",
+    "D-04"
+  ],
+  "remaining_tasks": [
+    "A-02",
+    "A-03",
+    "A-04",
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-04",
+    "C-03",
+    "D-01",
+    "D-02",
+    "D-03",
+    "E-01",
+    "E-02",
+    "E-03",
+    "E-04",
+    "F-01",
+    "F-02",
+    "F-03",
+    "F-04",
+    "G-01",
+    "G-02",
+    "G-03",
+    "G-04",
+    "H-01",
+    "H-02",
+    "H-03",
+    "H-04",
+    "I-01",
+    "I-02",
+    "I-03",
+    "I-04",
+    "J-01",
+    "J-02",
+    "J-03",
+    "J-04",
+    "K-01",
+    "K-02",
+    "K-03",
+    "K-04",
+    "L-01",
+    "L-02",
+    "L-03",
+    "L-04"
+  ],
+  "blocked_tasks": [
+    "A-03",
+    "A-04",
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-04",
+    "C-01",
+    "C-02",
+    "C-03",
+    "C-04",
+    "F-01",
+    "F-02",
+    "F-03",
+    "F-04",
+    "G-01",
+    "G-02",
+    "G-03",
+    "G-04",
+    "H-01",
+    "H-02",
+    "H-03",
+    "H-04",
+    "I-01",
+    "I-02",
+    "I-03",
+    "I-04",
+    "J-01",
+    "J-02",
+    "J-03",
+    "J-04",
+    "K-01",
+    "K-02",
+    "K-03",
+    "K-04",
+    "L-01",
+    "L-02",
+    "L-03",
+    "L-04"
+  ],
+  "critical_blockers": [
+    "BL-01",
+    "BL-02",
+    "BL-03",
+    "BL-04"
+  ],
+  "milestones": [
+    {
+      "id": "M0",
+      "name": "Current baseline accepted",
+      "status": "BLOCKED",
+      "exit": "Stage A refreshed and blockers triaged"
+    },
+    {
+      "id": "M1",
+      "name": "Training data certified",
+      "status": "NEEDS_REVIEW",
+      "exit": "Stage B gates pass with current evidence"
+    },
+    {
+      "id": "M2",
+      "name": "Small model quality accepted",
+      "status": "BLOCKED",
+      "exit": "Stages C–F accepted"
+    },
+    {
+      "id": "M3",
+      "name": "Independent local application",
+      "status": "NOT_STARTED",
+      "exit": "Stages G–J accepted"
+    },
+    {
+      "id": "M4",
+      "name": "Scaling and general-purpose research",
+      "status": "NOT_STARTED",
+      "exit": "Stages K–L capability gates pass"
+    }
+  ],
+  "last_verified_update": "2026-11-24",
+  "verification_evidence": [
+    "Git status and log, 2026-11-24",
+    "reports/FINAL_SECURITY_AUDIT.md, 2026-11-23",
+    "reports/final_audit/final_certification_v1_2_0.md, 2026-11-14",
+    "reports/final_audit/final_audit_summary.md, 2026-11-14",
+    "reports/phase10/FINAL_REPORT.md, 2026-11-13"
+  ],
+  "tasks": [
+    {
+      "task_id": "A-01",
+      "stage_id": "A",
+      "phase_id": "A.P1",
+      "task_name": "Repository and Git baseline",
+      "description": "Inspect and reconcile repository and git baseline against current source and evidence.",
+      "priority": "P0",
+      "status": "VERIFIED_COMPLETE",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "The branch, upstream divergence, tracked modifications, and untracked paths are recorded with an inspection date.",
+        "The baseline report explicitly distinguishes pre-existing working-tree changes from planning-system additions."
+      ],
+      "verification_method": "git status and log",
+      "evidence": [
+        "project_management/reports/FORENSIC_BASELINE_2026-11-24.md"
+      ],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": "2026-11-24",
+      "acceptance_criteria_met": true,
+      "verified_by": "Codex forensic review",
+      "verified_at": "2026-11-24",
+      "subphase_id": "A.P1.S1"
+    },
+    {
+      "task_id": "A-02",
+      "stage_id": "A",
+      "phase_id": "A.P2",
+      "task_name": "Claims versus current evidence",
+      "description": "Inspect and reconcile claims versus current evidence against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "A-01"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Claims versus current evidence.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "stage reports and current source",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "A.P2.S1"
+    },
+    {
+      "task_id": "A-03",
+      "stage_id": "A",
+      "phase_id": "A.P2",
+      "task_name": "Architecture and scope decision",
+      "description": "Inspect and reconcile architecture and scope decision against current source and evidence.",
+      "priority": "P0",
+      "status": "BLOCKED",
+      "dependencies": [
+        "A-02"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Architecture and scope decision.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "README, API, provider routes",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [
+        "BL-02"
+      ],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "A.P2.S2"
+    },
+    {
+      "task_id": "A-04",
+      "stage_id": "A",
+      "phase_id": "A.P3",
+      "task_name": "Audit acceptance and technical debt",
+      "description": "Inspect and reconcile audit acceptance and technical debt against current source and evidence.",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "A-03"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Audit acceptance and technical debt.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "current audit checklist",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "A.P3.S1"
+    },
+    {
+      "task_id": "B-01",
+      "stage_id": "B",
+      "phase_id": "B.P1",
+      "task_name": "Corpus pipeline inventory",
+      "description": "Inspect and reconcile corpus pipeline inventory against current source and evidence.",
+      "priority": "P1",
+      "status": "PARTIALLY_COMPLETE",
+      "dependencies": [
+        "A-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Corpus pipeline inventory.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "data and corpus source",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "B.P1.S1"
+    },
+    {
+      "task_id": "B-02",
+      "stage_id": "B",
+      "phase_id": "B.P2",
+      "task_name": "Historical corpus certification",
+      "description": "Inspect and reconcile historical corpus certification against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "A-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Historical corpus certification.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "v1.2 Stage B report",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "B.P2.S1"
+    },
+    {
+      "task_id": "B-03",
+      "stage_id": "B",
+      "phase_id": "B.P2",
+      "task_name": "Licenses, provenance, multilingual quality",
+      "description": "Inspect and reconcile licenses, provenance, multilingual quality against current source and evidence.",
+      "priority": "P0",
+      "status": "PARTIALLY_COMPLETE",
+      "dependencies": [
+        "A-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Licenses, provenance, multilingual quality.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "current data manifests",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "B.P2.S2"
+    },
+    {
+      "task_id": "B-04",
+      "stage_id": "B",
+      "phase_id": "B.P3",
+      "task_name": "Training readiness gate",
+      "description": "Inspect and reconcile training readiness gate against current source and evidence.",
+      "priority": "P0",
+      "status": "BLOCKED",
+      "dependencies": [
+        "A-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Training readiness gate.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "current corpus certification",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [
+        "BL-03"
+      ],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "B.P3.S1"
+    },
+    {
+      "task_id": "C-01",
+      "stage_id": "C",
+      "phase_id": "C.P1",
+      "task_name": "ByteTokenizer behavior",
+      "description": "Inspect and reconcile bytetokenizer behavior against current source and evidence.",
+      "priority": "P1",
+      "status": "VERIFIED_COMPLETE",
+      "dependencies": [
+        "B-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for ByteTokenizer behavior.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "tokenizer and Stage C evidence",
+      "evidence": [
+        "tokenizer/byte_tokenizer.py",
+        "reports/final_audit/stage_c_model_tokenizer_verification.md"
+      ],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": true,
+      "verified_by": "Codex forensic review",
+      "verified_at": "2026-11-24",
+      "subphase_id": "C.P1.S1"
+    },
+    {
+      "task_id": "C-02",
+      "stage_id": "C",
+      "phase_id": "C.P2",
+      "task_name": "Transformer and presets",
+      "description": "Inspect and reconcile transformer and presets against current source and evidence.",
+      "priority": "P1",
+      "status": "VERIFIED_COMPLETE",
+      "dependencies": [
+        "B-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Transformer and presets.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "model source and architecture evidence",
+      "evidence": [
+        "model/transformer.py",
+        "model/factory.py",
+        "reports/final_audit/stage_c_model_tokenizer_verification.md"
+      ],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": true,
+      "verified_by": "Codex forensic review",
+      "verified_at": "2026-11-24",
+      "subphase_id": "C.P2.S1"
+    },
+    {
+      "task_id": "C-03",
+      "stage_id": "C",
+      "phase_id": "C.P2",
+      "task_name": "Architecture test evidence",
+      "description": "Inspect and reconcile architecture test evidence against current source and evidence.",
+      "priority": "P1",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "B-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Architecture test evidence.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "architecture tests and current tree",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "C.P2.S2"
+    },
+    {
+      "task_id": "C-04",
+      "stage_id": "C",
+      "phase_id": "C.P3",
+      "task_name": "Architecture acceptance limits",
+      "description": "Inspect and reconcile architecture acceptance limits against current source and evidence.",
+      "priority": "P1",
+      "status": "VERIFIED_COMPLETE",
+      "dependencies": [
+        "B-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Architecture acceptance limits.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "independent audit",
+      "evidence": [
+        "reports/final_audit/final_audit_summary.md"
+      ],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": true,
+      "verified_by": "Codex forensic review",
+      "verified_at": "2026-11-24",
+      "subphase_id": "C.P3.S1"
+    },
+    {
+      "task_id": "D-01",
+      "stage_id": "D",
+      "phase_id": "D.P1",
+      "task_name": "Training engine inventory",
+      "description": "Inspect and reconcile training engine inventory against current source and evidence.",
+      "priority": "P1",
+      "status": "PARTIALLY_COMPLETE",
+      "dependencies": [
+        "C-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Training engine inventory.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "training and hardware docs",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "D.P1.S1"
+    },
+    {
+      "task_id": "D-02",
+      "stage_id": "D",
+      "phase_id": "D.P2",
+      "task_name": "Checkpoint and resume evidence",
+      "description": "Inspect and reconcile checkpoint and resume evidence against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "C-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Checkpoint and resume evidence.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "checkpoint manager and Stage D report",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "D.P2.S1"
+    },
+    {
+      "task_id": "D-03",
+      "stage_id": "D",
+      "phase_id": "D.P2",
+      "task_name": "Reproducibility evidence",
+      "description": "Inspect and reconcile reproducibility evidence against current source and evidence.",
+      "priority": "P1",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "C-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Reproducibility evidence.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "Stage D report",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "D.P2.S2"
+    },
+    {
+      "task_id": "D-04",
+      "stage_id": "D",
+      "phase_id": "D.P3",
+      "task_name": "Infrastructure acceptance",
+      "description": "Inspect and reconcile infrastructure acceptance against current source and evidence.",
+      "priority": "P1",
+      "status": "VERIFIED_COMPLETE",
+      "dependencies": [
+        "C-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Infrastructure acceptance.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "hardware and training code",
+      "evidence": [
+        "HARDWARE_CAPABILITIES.md",
+        "training/"
+      ],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": true,
+      "verified_by": "Codex forensic review",
+      "verified_at": "2026-11-24",
+      "subphase_id": "D.P3.S1"
+    },
+    {
+      "task_id": "E-01",
+      "stage_id": "E",
+      "phase_id": "E.P1",
+      "task_name": "Training run provenance",
+      "description": "Inspect and reconcile training run provenance against current source and evidence.",
+      "priority": "P1",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "D-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Training run provenance.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "event logs and checkpoints",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "E.P1.S1"
+    },
+    {
+      "task_id": "E-02",
+      "stage_id": "E",
+      "phase_id": "E.P2",
+      "task_name": "Small-model run evidence",
+      "description": "Inspect and reconcile small-model run evidence against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "D-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Small-model run evidence.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "v1.2 events and release metadata",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "E.P2.S1"
+    },
+    {
+      "task_id": "E-03",
+      "stage_id": "E",
+      "phase_id": "E.P2",
+      "task_name": "Data gate compliance",
+      "description": "Inspect and reconcile data gate compliance against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "D-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Data gate compliance.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "dataset manifests and run config",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "E.P2.S2"
+    },
+    {
+      "task_id": "E-04",
+      "stage_id": "E",
+      "phase_id": "E.P3",
+      "task_name": "Pretraining acceptance limits",
+      "description": "Inspect and reconcile pretraining acceptance limits against current source and evidence.",
+      "priority": "P1",
+      "status": "COMPLETE_WITH_LIMITATIONS",
+      "dependencies": [
+        "D-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Pretraining acceptance limits.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "independent audit",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "E.P3.S1"
+    },
+    {
+      "task_id": "F-01",
+      "stage_id": "F",
+      "phase_id": "F.P1",
+      "task_name": "Metric artifact audit",
+      "description": "Inspect and reconcile metric artifact audit against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "E-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Metric artifact audit.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "evaluation reports and checkpoint hashes",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "F.P1.S1"
+    },
+    {
+      "task_id": "F-02",
+      "stage_id": "F",
+      "phase_id": "F.P2",
+      "task_name": "Human multilingual generation quality",
+      "description": "Inspect and reconcile human multilingual generation quality against current source and evidence.",
+      "priority": "P0",
+      "status": "BLOCKED",
+      "dependencies": [
+        "E-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Human multilingual generation quality.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "independent audit reports degenerate output",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [
+        "BL-04"
+      ],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "F.P2.S1"
+    },
+    {
+      "task_id": "F-03",
+      "stage_id": "F",
+      "phase_id": "F.P2",
+      "task_name": "Leakage and memorization",
+      "description": "Inspect and reconcile leakage and memorization against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "E-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Leakage and memorization.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "leakage tests and splits",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "F.P2.S2"
+    },
+    {
+      "task_id": "F-04",
+      "stage_id": "F",
+      "phase_id": "F.P3",
+      "task_name": "Model release acceptance",
+      "description": "Inspect and reconcile model release acceptance against current source and evidence.",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "E-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Model release acceptance.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "held-out evaluation protocol",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "F.P3.S1"
+    },
+    {
+      "task_id": "G-01",
+      "stage_id": "G",
+      "phase_id": "G.P1",
+      "task_name": "Inference implementation",
+      "description": "Inspect and reconcile inference implementation against current source and evidence.",
+      "priority": "P1",
+      "status": "PARTIALLY_COMPLETE",
+      "dependencies": [
+        "F-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Inference implementation.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "inference engine",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "G.P1.S1"
+    },
+    {
+      "task_id": "G-02",
+      "stage_id": "G",
+      "phase_id": "G.P2",
+      "task_name": "Checkpoint compatibility",
+      "description": "Inspect and reconcile checkpoint compatibility against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "F-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Checkpoint compatibility.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "active release and checkpoint",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "G.P2.S1"
+    },
+    {
+      "task_id": "G-03",
+      "stage_id": "G",
+      "phase_id": "G.P2",
+      "task_name": "Conversation and memory boundaries",
+      "description": "Inspect and reconcile conversation and memory boundaries against current source and evidence.",
+      "priority": "P1",
+      "status": "PARTIALLY_COMPLETE",
+      "dependencies": [
+        "F-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Conversation and memory boundaries.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "RAG and backend",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "G.P2.S2"
+    },
+    {
+      "task_id": "G-04",
+      "stage_id": "G",
+      "phase_id": "G.P3",
+      "task_name": "Inference quality boundary",
+      "description": "Inspect and reconcile inference quality boundary against current source and evidence.",
+      "priority": "P1",
+      "status": "COMPLETE_WITH_LIMITATIONS",
+      "dependencies": [
+        "F-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Inference quality boundary.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "independent audit",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "G.P3.S1"
+    },
+    {
+      "task_id": "H-01",
+      "stage_id": "H",
+      "phase_id": "H.P1",
+      "task_name": "Backend implementation inventory",
+      "description": "Inspect and reconcile backend implementation inventory against current source and evidence.",
+      "priority": "P1",
+      "status": "PARTIALLY_COMPLETE",
+      "dependencies": [
+        "G-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Backend implementation inventory.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "API backend and V4 platform",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "H.P1.S1"
+    },
+    {
+      "task_id": "H-02",
+      "stage_id": "H",
+      "phase_id": "H.P2",
+      "task_name": "Local versus external routing",
+      "description": "Inspect and reconcile local versus external routing against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "G-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Local versus external routing.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "web search, UI, API",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "H.P2.S1"
+    },
+    {
+      "task_id": "H-03",
+      "stage_id": "H",
+      "phase_id": "H.P2",
+      "task_name": "API verification evidence",
+      "description": "Inspect and reconcile api verification evidence against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "G-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for API verification evidence.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "security audit and dirty test tree",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "H.P2.S2"
+    },
+    {
+      "task_id": "H-04",
+      "stage_id": "H",
+      "phase_id": "H.P3",
+      "task_name": "Independent-model policy compliance",
+      "description": "Inspect and reconcile independent-model policy compliance against current source and evidence.",
+      "priority": "P0",
+      "status": "BLOCKED",
+      "dependencies": [
+        "G-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Independent-model policy compliance.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "external provider paths",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [
+        "BL-02"
+      ],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "H.P3.S1"
+    },
+    {
+      "task_id": "I-01",
+      "stage_id": "I",
+      "phase_id": "I.P1",
+      "task_name": "Current application inventory",
+      "description": "Inspect and reconcile current application inventory against current source and evidence.",
+      "priority": "P1",
+      "status": "PARTIALLY_COMPLETE",
+      "dependencies": [
+        "H-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Current application inventory.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "UI and repository inventory",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "I.P1.S1"
+    },
+    {
+      "task_id": "I-02",
+      "stage_id": "I",
+      "phase_id": "I.P2",
+      "task_name": "Offline operation evidence",
+      "description": "Inspect and reconcile offline operation evidence against current source and evidence.",
+      "priority": "P0",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "H-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Offline operation evidence.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "provider-free local end-to-end run",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "I.P2.S1"
+    },
+    {
+      "task_id": "I-03",
+      "stage_id": "I",
+      "phase_id": "I.P2",
+      "task_name": "Conversation and model controls",
+      "description": "Inspect and reconcile conversation and model controls against current source and evidence.",
+      "priority": "P2",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "H-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Conversation and model controls.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "current UI",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "I.P2.S2"
+    },
+    {
+      "task_id": "I-04",
+      "stage_id": "I",
+      "phase_id": "I.P3",
+      "task_name": "Client platform acceptance",
+      "description": "Inspect and reconcile client platform acceptance against current source and evidence.",
+      "priority": "P2",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "H-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Client platform acceptance.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "Windows/Android requirements",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "I.P3.S1"
+    },
+    {
+      "task_id": "J-01",
+      "stage_id": "J",
+      "phase_id": "J.P1",
+      "task_name": "Security finding status",
+      "description": "Inspect and reconcile security finding status against current source and evidence.",
+      "priority": "P0",
+      "status": "COMPLETE_WITH_LIMITATIONS",
+      "dependencies": [
+        "I-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Security finding status.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "final security audit",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "J.P1.S1"
+    },
+    {
+      "task_id": "J-02",
+      "stage_id": "J",
+      "phase_id": "J.P2",
+      "task_name": "Deployment configuration",
+      "description": "Inspect and reconcile deployment configuration against current source and evidence.",
+      "priority": "P0",
+      "status": "BLOCKED",
+      "dependencies": [
+        "I-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Deployment configuration.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "Render, storage, SMTP, CSP",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [
+        "BL-05"
+      ],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "J.P2.S1"
+    },
+    {
+      "task_id": "J-03",
+      "stage_id": "J",
+      "phase_id": "J.P2",
+      "task_name": "External production verification",
+      "description": "Inspect and reconcile external production verification against current source and evidence.",
+      "priority": "P0",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "I-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for External production verification.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "deployed browser and recovery evidence",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "J.P2.S2"
+    },
+    {
+      "task_id": "J-04",
+      "stage_id": "J",
+      "phase_id": "J.P3",
+      "task_name": "Production exit gate",
+      "description": "Inspect and reconcile production exit gate against current source and evidence.",
+      "priority": "P0",
+      "status": "BLOCKED",
+      "dependencies": [
+        "I-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Production exit gate.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "final security audit",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [
+        "BL-05"
+      ],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "J.P3.S1"
+    },
+    {
+      "task_id": "K-01",
+      "stage_id": "K",
+      "phase_id": "K.P1",
+      "task_name": "Scaling assumptions",
+      "description": "Inspect and reconcile scaling assumptions against current source and evidence.",
+      "priority": "P2",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "J-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Scaling assumptions.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "target design",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "K.P1.S1"
+    },
+    {
+      "task_id": "K-02",
+      "stage_id": "K",
+      "phase_id": "K.P2",
+      "task_name": "Resource feasibility",
+      "description": "Inspect and reconcile resource feasibility against current source and evidence.",
+      "priority": "P1",
+      "status": "NEEDS_REVIEW",
+      "dependencies": [
+        "J-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Resource feasibility.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "historical hardware snapshot",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "K.P2.S1"
+    },
+    {
+      "task_id": "K-03",
+      "stage_id": "K",
+      "phase_id": "K.P2",
+      "task_name": "Scaling experiments",
+      "description": "Inspect and reconcile scaling experiments against current source and evidence.",
+      "priority": "P1",
+      "status": "BLOCKED",
+      "dependencies": [
+        "J-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Scaling experiments.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "B and F gates",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [
+        "BL-03",
+        "BL-04"
+      ],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "K.P2.S2"
+    },
+    {
+      "task_id": "K-04",
+      "stage_id": "K",
+      "phase_id": "K.P3",
+      "task_name": "Distributed training research",
+      "description": "Inspect and reconcile distributed training research against current source and evidence.",
+      "priority": "P3",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "J-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Distributed training research.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "hardware and budget",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "K.P3.S1"
+    },
+    {
+      "task_id": "L-01",
+      "stage_id": "L",
+      "phase_id": "L.P1",
+      "task_name": "Capability definition",
+      "description": "Inspect and reconcile capability definition against current source and evidence.",
+      "priority": "P2",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "K-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Capability definition.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "measurable capability targets",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "L.P1.S1"
+    },
+    {
+      "task_id": "L-02",
+      "stage_id": "L",
+      "phase_id": "L.P2",
+      "task_name": "Instruction and reasoning evaluation",
+      "description": "Inspect and reconcile instruction and reasoning evaluation against current source and evidence.",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "K-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Instruction and reasoning evaluation.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "held-out evaluation plan",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "L.P2.S1"
+    },
+    {
+      "task_id": "L-03",
+      "stage_id": "L",
+      "phase_id": "L.P2",
+      "task_name": "Safety and tool integration",
+      "description": "Inspect and reconcile safety and tool integration against current source and evidence.",
+      "priority": "P2",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "K-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Safety and tool integration.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "safety and tool gates",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "L.P2.S2"
+    },
+    {
+      "task_id": "L-04",
+      "stage_id": "L",
+      "phase_id": "L.P3",
+      "task_name": "Release decision",
+      "description": "Inspect and reconcile release decision against current source and evidence.",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "K-04"
+      ],
+      "acceptance_criteria": [
+        "Current source/evidence directly supports the recorded finding for Release decision.",
+        "Applicable stage thresholds pass, evidence is dated and traceable, and no unresolved finding contradicts the claim."
+      ],
+      "verification_method": "evidence-based release checklist",
+      "evidence": [],
+      "estimated_effort": "1–4 person-hours (low-confidence planning range)",
+      "actual_effort": null,
+      "blockers": [],
+      "completion_date": null,
+      "acceptance_criteria_met": false,
+      "verified_by": null,
+      "verified_at": null,
+      "subphase_id": "L.P3.S1"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "BL-01",
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "title": "Uncommitted project changes undermine reproducible baseline",
+      "description": "17 tracked files modified plus untracked files; branch is four commits ahead. Current audit/test claims may describe another tree.",
+      "resolution_criteria": "Review intended changes and bind refreshed evidence to a clean identified revision.",
+      "evidence": [
+        "git status --short --branch",
+        "git diff --stat"
+      ]
+    },
+    {
+      "id": "BL-02",
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "title": "Independent LLM scope conflicts with hybrid JABRIX product behavior",
+      "description": "Repository contains external AI provider routing, conflicting with the independent-model principle.",
+      "resolution_criteria": "Document scope boundary and verify a provider-free local model path.",
+      "evidence": [
+        "README.md",
+        "nourai/web_search.py",
+        "ui/index.html"
+      ]
+    },
+    {
+      "id": "BL-03",
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "title": "Current corpus readiness is not re-certified",
+      "description": "Older Phase 10 limitations conflict with later v1.2 corpus certification.",
+      "resolution_criteria": "Reconcile hashes, licenses, provenance, quality, splits, and language gates.",
+      "evidence": [
+        "reports/final_audit/stage_b_corpus_verification.md",
+        "reports/phase10/FINAL_REPORT.md"
+      ]
+    },
+    {
+      "id": "BL-04",
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "title": "Language generation quality remains unproven",
+      "description": "Historical final audit reports degenerate free generations despite favorable metrics.",
+      "resolution_criteria": "Obtain held-out human-reviewed multilingual generation evidence.",
+      "evidence": [
+        "reports/final_audit/final_audit_summary.md"
+      ]
+    },
+    {
+      "id": "BL-05",
+      "severity": "HIGH",
+      "status": "OPEN",
+      "title": "Production readiness explicitly not established",
+      "description": "Latest security audit says NOT PRODUCTION READY; storage, SMTP, CSP, isolation, and deployed checks remain open.",
+      "resolution_criteria": "Close deployment/security findings with external evidence.",
+      "evidence": [
+        "reports/FINAL_SECURITY_AUDIT.md"
+      ]
+    },
+    {
+      "id": "BL-06",
+      "severity": "HIGH",
+      "status": "OPEN",
+      "title": "Release/version/checkpoint evidence is inconsistent",
+      "description": "Package 1.2.0, JABRIX v3.x docs, active v1.2.0 and historical checkpoint hashes conflict.",
+      "resolution_criteria": "Identify canonical version and verify active checkpoint hash/config.",
+      "evidence": [
+        "pyproject.toml",
+        "README.md",
+        "releases/active_release.json",
+        "reports/final_audit/stage_d_training_verification.md"
+      ]
+    }
+  ],
+  "notes": [
+    "No training, CUDA, data mutation, checkpoint mutation, dependency install, project-source edit, or test run occurred.",
+    "Progress counts only tasks marked VERIFIED_COMPLETE. Historical file presence and tests alone do not prove language quality.",
+    "Overall progress is 10/48 strictly verified tasks (20.8%). This is not a language-quality score."
+  ],
+  "dependency_gaps": [
+    {
+      "task_id": "A-03",
+      "dependency": "A-02",
+      "dependency_status": "NEEDS_REVIEW"
+    },
+    {
+      "task_id": "A-04",
+      "dependency": "A-03",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "B-01",
+      "dependency": "A-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "B-02",
+      "dependency": "A-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "B-03",
+      "dependency": "A-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "B-04",
+      "dependency": "A-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "C-01",
+      "dependency": "B-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "C-02",
+      "dependency": "B-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "C-03",
+      "dependency": "B-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "C-04",
+      "dependency": "B-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "F-01",
+      "dependency": "E-04",
+      "dependency_status": "COMPLETE_WITH_LIMITATIONS"
+    },
+    {
+      "task_id": "F-02",
+      "dependency": "E-04",
+      "dependency_status": "COMPLETE_WITH_LIMITATIONS"
+    },
+    {
+      "task_id": "F-03",
+      "dependency": "E-04",
+      "dependency_status": "COMPLETE_WITH_LIMITATIONS"
+    },
+    {
+      "task_id": "F-04",
+      "dependency": "E-04",
+      "dependency_status": "COMPLETE_WITH_LIMITATIONS"
+    },
+    {
+      "task_id": "G-01",
+      "dependency": "F-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "G-02",
+      "dependency": "F-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "G-03",
+      "dependency": "F-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "G-04",
+      "dependency": "F-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "H-01",
+      "dependency": "G-04",
+      "dependency_status": "COMPLETE_WITH_LIMITATIONS"
+    },
+    {
+      "task_id": "H-02",
+      "dependency": "G-04",
+      "dependency_status": "COMPLETE_WITH_LIMITATIONS"
+    },
+    {
+      "task_id": "H-03",
+      "dependency": "G-04",
+      "dependency_status": "COMPLETE_WITH_LIMITATIONS"
+    },
+    {
+      "task_id": "H-04",
+      "dependency": "G-04",
+      "dependency_status": "COMPLETE_WITH_LIMITATIONS"
+    },
+    {
+      "task_id": "I-01",
+      "dependency": "H-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "I-02",
+      "dependency": "H-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "I-03",
+      "dependency": "H-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "I-04",
+      "dependency": "H-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "J-01",
+      "dependency": "I-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "J-02",
+      "dependency": "I-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "J-03",
+      "dependency": "I-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "J-04",
+      "dependency": "I-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "K-01",
+      "dependency": "J-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "K-02",
+      "dependency": "J-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "K-03",
+      "dependency": "J-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "K-04",
+      "dependency": "J-04",
+      "dependency_status": "BLOCKED"
+    },
+    {
+      "task_id": "L-01",
+      "dependency": "K-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "L-02",
+      "dependency": "K-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "L-03",
+      "dependency": "K-04",
+      "dependency_status": "NOT_STARTED"
+    },
+    {
+      "task_id": "L-04",
+      "dependency": "K-04",
+      "dependency_status": "NOT_STARTED"
+    }
+  ],
+  "last_status_refresh": "2026-11-24T20:59:54Z"
+}

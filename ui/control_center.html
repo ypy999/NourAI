@@ -292,10 +292,27 @@
         <pre id="projectsBox">تظهر هنا المشاريع المستمرة والمراحل ونسب التقدم عند اتصال الخادم.</pre>
       </div>
     </section>
+
+    <!-- 13. Phase 9: Admin Governance & Security Telemetry (RBAC Admin-Only) -->
+    <section class="card">
+      <h2><span>13. حوكمة المنصة والمشرفون (Admin V4)</span><span class="badge warn" id="adminRoleBadge">RBAC Admin</span></h2>
+      <div class="kpi-grid" id="adminKpiGrid">
+        <div class="kpi"><div class="label">المستخدمون</div><div class="val" id="adminUsersVal">—</div></div>
+        <div class="kpi"><div class="label">الاشتراكات النشطة</div><div class="val" id="adminSubsVal">—</div></div>
+        <div class="kpi"><div class="label">أحداث الأمان</div><div class="val" id="adminSecVal">—</div></div>
+        <div class="kpi"><div class="label">تغطية المزود المدفوع</div><div class="val" id="adminPaidVal">محجوب افتراضياً</div></div>
+      </div>
+      <div class="scroll-box">
+        <pre id="adminOverviewBox">تتطلب هذه اللوحة صلاحية مشرف (role=admin) من الخادم لعرض بيانات المستخدمين والتكاليف وسجل الأمان.</pre>
+      </div>
+    </section>
   </main>
 
   <script>
-    let authToken = localStorage.getItem("nourai_token") || "";
+    let authToken = "";
+    let csrfToken = "";
+    let cookieOnlyAuth = false;
+    let cookieRefreshPromise = null;
 
     function getCookie(name) {
       const prefix = name + "=";
@@ -323,8 +340,52 @@
       return h;
     }
 
+    async function fetchApi(url, opts) {
+      const original = opts || {};
+      const isApi = (() => {
+        try { return new URL(String(url), window.location.href).origin === window.location.origin && new URL(String(url), window.location.href).pathname.startsWith("/api/"); }
+        catch (e) { return false; }
+      })();
+      const perform = async () => {
+        const h = new Headers(original.headers || {});
+        if (isApi && cookieOnlyAuth) {
+          h.delete("Authorization");
+          const method = String(original.method || "GET").toUpperCase();
+          if (!["GET", "HEAD", "OPTIONS"].includes(method) && csrfToken) h.set("X-CSRF-Token", csrfToken);
+        }
+        return fetch(url, { ...original, headers: h, credentials: isApi ? "include" : (original.credentials || "same-origin") });
+      };
+      let response = await perform();
+      if (isApi && response.status === 401 && cookieOnlyAuth && !String(url).includes("/auth/refresh")) {
+        if (!cookieRefreshPromise) {
+          cookieRefreshPromise = (async () => {
+            try {
+              if (!csrfToken) {
+                const csrfRes = await fetch("/api/v1/auth/csrf", { credentials: "include", cache: "no-store" });
+                if (!csrfRes.ok) return false;
+                csrfToken = (await csrfRes.json()).csrf_token || "";
+              }
+              if (!csrfToken) return false;
+              const refreshed = await fetch("/api/v1/auth/refresh", {
+                method: "POST", credentials: "include",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken, "X-NourAI-Auth-Mode": "cookie" },
+                body: "{}"
+              });
+              if (!refreshed.ok) return false;
+              const data = await refreshed.json();
+              csrfToken = data.csrf_token || "";
+              authToken = "__cookie_session__";
+              return Boolean(csrfToken);
+            } catch (e) { return false; }
+          })().finally(() => { cookieRefreshPromise = null; });
+        }
+        if (await cookieRefreshPromise) response = await perform();
+      }
+      return response;
+    }
+
     async function fetchJsonSafe(url, opts) {
-      const res = await fetch(url, opts);
+      const res = await fetchApi(url, opts);
       const ct = (res.headers.get("content-type") || "").toLowerCase();
       if (!ct.includes("application/json")) {
         throw new Error("BACKEND_UNAVAILABLE");
@@ -358,11 +419,28 @@
 
     async function ensureGuest() {
       try {
-        const { data } = await fetchJsonSafe("/api/v1/auth/guest", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-        if (data.access_token) {
-          authToken = data.access_token;
-          localStorage.setItem("nourai_token", authToken);
+        const csrfRes = await fetch("/api/v1/auth/csrf", { credentials: "include", cache: "no-store" });
+        if (csrfRes.ok) {
+          csrfToken = (await csrfRes.json()).csrf_token || "";
+          if (csrfToken) {
+            cookieOnlyAuth = true;
+            authToken = "__cookie_session__";
+            const refreshRes = await fetchApi("/api/v1/auth/refresh", {
+              method: "POST", headers: { "Content-Type": "application/json", "X-NourAI-Auth-Mode": "cookie" },
+              credentials: "include", body: "{}"
+            });
+            if (refreshRes.ok) {
+              const refreshed = await refreshRes.json();
+              csrfToken = refreshed.csrf_token || csrfToken;
+              await refreshAll();
+              return;
+            }
+          }
         }
+        const { data } = await fetchJsonSafe("/api/v1/auth/guest", { method: "POST", headers: { "Content-Type": "application/json", "X-NourAI-Auth-Mode": "cookie" }, body: "{}" });
+        csrfToken = data.csrf_token || "";
+        cookieOnlyAuth = data.token_type === "Cookie";
+        authToken = cookieOnlyAuth ? "__cookie_session__" : (data.access_token || "");
         await refreshAll();
       } catch (e) {
         showOfflineState();
@@ -444,7 +522,7 @@
         const tasks = sum.tasks || [];
         document.getElementById("taskCountBadge").textContent = tasks.length + " مهمة";
         document.getElementById("tasksBody").innerHTML = tasks.slice(0, 15).map(t =>
-          `<tr><td>${escapeHtml(t.task_id)}</td><td>${escapeHtml(String(t.objective || "").slice(0, 42))}</td><td><span class="badge">${escapeHtml(t.status)}</span></td><td><button onclick="inspectTask('${escapeHtml(t.task_id)}')">معاينة</button></td></tr>`
+          `<tr><td>${escapeHtml(t.task_id)}</td><td>${escapeHtml(String(t.objective || "").slice(0, 42))}</td><td><span class="badge">${escapeHtml(t.status)}</span></td><td><button data-cc-action="inspect" data-id="${escapeHtml(t.task_id)}">معاينة</button></td></tr>`
         ).join("");
 
         const approvals = sum.approval_queue || [];
@@ -453,8 +531,8 @@
           `<div class="cc-approval-item">
             <div><strong>${escapeHtml(t.task_id)}</strong>: ${escapeHtml(t.objective)}</div>
             <div class="cc-approval-actions">
-              <button class="ok" onclick="approveTask('${escapeHtml(t.task_id)}')">موافقة</button>
-              <button class="danger" onclick="cancelTask('${escapeHtml(t.task_id)}')">إلغاء</button>
+              <button class="ok" data-cc-action="approve" data-id="${escapeHtml(t.task_id)}">موافقة</button>
+              <button class="danger" data-cc-action="cancel" data-id="${escapeHtml(t.task_id)}">إلغاء</button>
             </div>
           </div>`
         ).join("") : "لا توجد مهام بانتظار الموافقة حالياً.";
@@ -469,7 +547,7 @@
         const cons = sum.memory_consistency || { consistent: true };
         document.getElementById("memConsistencyBadge").textContent = cons.consistent ? "متسقة" : "تعارض!";
         document.getElementById("memoryBody").innerHTML = mems.slice(0, 15).map(m =>
-          `<tr><td>${escapeHtml(m.tier)}</td><td>${escapeHtml(String(m.content || "").slice(0, 55))}</td><td><button class="danger" onclick="deleteMemory('${escapeHtml(m.memory_id)}')">×</button></td></tr>`
+          `<tr><td>${escapeHtml(m.tier)}</td><td>${escapeHtml(String(m.content || "").slice(0, 55))}</td><td><button class="danger" data-cc-action="delete-memory" data-id="${escapeHtml(m.memory_id)}">×</button></td></tr>`
         ).join("");
 
         document.getElementById("evalBox").textContent = JSON.stringify({
@@ -496,6 +574,30 @@
             id: p.project_id, name: p.name, status: p.status, progress: p.progress, blocked: p.blocked_tasks
           })), null, 2);
         }
+
+        // Phase 9: Admin V4 Governance Overview (strict server-side role=admin check)
+        try {
+          const admRes = await fetchJsonSafe("/api/v4/admin/overview", { headers: headers() });
+          const badge = document.getElementById("adminRoleBadge");
+          const box = document.getElementById("adminOverviewBox");
+          if (admRes.status === 403 || admRes.status === 401) {
+            if (badge) { badge.className = "badge warn"; badge.textContent = "مقيّد للمشرفين (403)"; }
+            if (box) box.textContent = "تم رفض الوصول من الخادم (HTTP " + admRes.status + "): هذه البيانات مخصصة لحسابات المشرفين فقط.";
+          } else if (admRes.ok && admRes.data) {
+            const ov = admRes.data;
+            if (badge) { badge.className = "badge ok"; badge.textContent = "مشرف معتمد ✓"; }
+            const uEl = document.getElementById("adminUsersVal");
+            const sEl = document.getElementById("adminSubsVal");
+            const eEl = document.getElementById("adminSecVal");
+            const pEl = document.getElementById("adminPaidVal");
+            const subsCount = Object.values(ov.subscriptions_by_plan || {}).reduce((a, b) => a + Number(b || 0), 0);
+            if (uEl) uEl.textContent = String(ov.total_users ?? (ov.users || []).length);
+            if (sEl) sEl.textContent = String(subsCount);
+            if (eEl) eEl.textContent = String((ov.security_events || []).length);
+            if (pEl) pEl.textContent = ov.gateway_telemetry && ov.gateway_telemetry.allow_paid_providers ? "مفعّل" : "محجوب افتراضياً";
+            if (box) box.textContent = JSON.stringify(ov, null, 2);
+          }
+        } catch (admErr) {}
       } catch (e) {
         showOfflineState();
       }
@@ -506,6 +608,16 @@
       const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
       setCookie("nourai_theme", next, 180);
+    });
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-cc-action]");
+      if (!button) return;
+      const id = button.dataset.id || "";
+      const action = button.dataset.ccAction;
+      if (action === "inspect") inspectTask(id);
+      else if (action === "approve") approveTask(id);
+      else if (action === "cancel") cancelTask(id);
+      else if (action === "delete-memory") deleteMemory(id);
     });
 
     document.getElementById("dirSelect").addEventListener("change", (e) => {

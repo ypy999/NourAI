@@ -1092,6 +1092,203 @@
     .hero-greeting {
       letter-spacing: -0.02em;
     }
+    /* ---------- UI V4: Unified Workspace Modal (Phases 2-8) ---------- */
+    .v4-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(8, 13, 25, 0.78);
+      backdrop-filter: blur(8px);
+    }
+    .v4-modal.open {
+      display: flex;
+    }
+    .v4-modal-card {
+      width: min(1040px, 100%);
+      max-height: 90dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg, 14px);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    .v4-modal-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+    }
+    .v4-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-main);
+    }
+    .v4-tab-btn {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm, 10px);
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-fast, 180ms ease);
+    }
+    .v4-tab-btn.active,
+    .v4-tab-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+    .v4-modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .v4-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .v4-pane.active {
+      display: flex;
+    }
+    .v4-auth-box {
+      max-width: 420px;
+      width: 100%;
+      margin: 8px auto;
+      padding: 20px;
+      border-radius: var(--radius-lg, 14px);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-sidebar);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .v4-input,
+    .v4-textarea,
+    .v4-select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm, 10px);
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .v4-code-editor {
+      min-height: 200px;
+      font-family: var(--font-mono, monospace);
+      direction: ltr;
+      text-align: left;
+      resize: vertical;
+    }
+    .v4-btn-primary {
+      padding: 9px 16px;
+      border: none;
+      border-radius: var(--radius-sm, 10px);
+      background: var(--accent);
+      color: #F8FAFC;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .v4-btn-secondary {
+      padding: 8px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm, 10px);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-family: inherit;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .v4-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .v4-card {
+      padding: 14px;
+      border-radius: var(--radius-md, 12px);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .v4-sandbox-frame {
+      width: 100%;
+      height: 300px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md, 12px);
+      background: #080D19;
+    }
+    .v4-output-pre {
+      margin: 0;
+      padding: 12px;
+      border-radius: var(--radius-sm, 10px);
+      background: #080D19;
+      color: #F8FAFC;
+      border: 1px solid var(--border);
+      font-family: var(--font-mono, monospace);
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      max-height: 260px;
+    }
+    .v4-voice-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 24px 12px;
+      text-align: center;
+    }
+    .v4-voice-orb {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 2px solid var(--accent-glow, #38BDF8);
+      background: radial-gradient(circle at 35% 35%, #38BDF8, #2563EB 60%, #0B1020);
+      color: #F8FAFC;
+      font-size: 2rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.35);
+      transition: transform var(--transition-fast, 180ms ease), box-shadow var(--transition-fast, 180ms ease);
+    }
+    .v4-voice-orb.listening {
+      transform: scale(1.08);
+      box-shadow: 0 0 42px rgba(56, 189, 248, 0.72);
+    }
+    .v4-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .v4-status-msg {
+      font-size: 0.85rem;
+      color: var(--accent-glow, #38BDF8);
+      min-height: 1.2em;
+    }
   </style>
 </head>
 <body>
@@ -1122,7 +1319,9 @@
     <ul class="session-list" id="session-history-list"></ul>
     <div class="sidebar-footer">
       <a href="/control-center" class="sidebar-nav-link" title="مركز التحكم والمراقبة">🎛️ <span>مركز التحكم</span></a>
-      <button type="button" class="sidebar-nav-link sidebar-nav-btn" data-nav="toggle-settings">⚙️ <span>الإعدادات وحسابي</span></button>
+      <button type="button" class="sidebar-nav-link sidebar-nav-btn" data-ws="profile">👤 <span>حسابي والاشتراك</span></button>
+      <button type="button" class="sidebar-nav-link sidebar-nav-btn" data-ws="auth">🔐 <span>تسجيل الدخول</span></button>
+      <button type="button" class="sidebar-nav-link sidebar-nav-btn" data-nav="toggle-settings">⚙️ <span>الإعدادات</span></button>
     </div>
   </aside>
 
@@ -1355,6 +1554,133 @@
     </div>
   </div>
 
+  <!-- JABRIX AI V4 Unified Workspace Modal (Auth, Profile/Billing, Code, Builder, Research, Voice) -->
+  <div id="v4-workspace-modal" class="v4-modal" role="dialog" aria-modal="true" aria-label="JABRIX AI V4 Workspace">
+    <div class="v4-modal-card">
+      <div class="v4-modal-hdr">
+        <strong id="v4-modal-title">JABRIX AI — مساحة العمل</strong>
+        <button type="button" class="icon-btn" data-v4-action="close">✕</button>
+      </div>
+      <div class="v4-tabs" role="tablist">
+        <button type="button" class="v4-tab-btn" data-v4-tab="code">💻 JABRIX Code</button>
+        <button type="button" class="v4-tab-btn" data-v4-tab="builder">🧩 JABRIX Builder</button>
+        <button type="button" class="v4-tab-btn" data-v4-tab="research">🔎 JABRIX Research</button>
+        <button type="button" class="v4-tab-btn" data-v4-tab="voice">🎙️ JABRIX Voice</button>
+        <button type="button" class="v4-tab-btn" data-v4-tab="profile">👤 حسابي والاشتراك</button>
+        <button type="button" class="v4-tab-btn" data-v4-tab="auth">🔐 الحساب والاستعادة</button>
+      </div>
+      <div class="v4-modal-body">
+        <!-- Phase 4: JABRIX Code -->
+        <div class="v4-pane" id="v4-pane-code">
+          <div class="v4-row">
+            <select id="v4-code-lang" class="v4-select" aria-label="لغة البرمجة">
+              <option value="python">Python</option>
+              <option value="javascript">JavaScript</option>
+              <option value="html">HTML</option>
+            </select>
+            <button type="button" class="v4-btn-primary" data-v4-action="analyze-code">تحليل الكود واقتراح التعديل (بدون تنفيذ على الخادم)</button>
+          </div>
+          <textarea id="v4-code-input" class="v4-textarea v4-code-editor" placeholder="الصق الكود هنا للتحليل الثابت واقتراح التعديلات الآمنة..."></textarea>
+          <pre id="v4-code-output" class="v4-output-pre">النتائج الأمنية وملخص الفحص الثابت ستظهر هنا...</pre>
+        </div>
+
+        <!-- Phase 5: JABRIX Builder -->
+        <div class="v4-pane" id="v4-pane-builder">
+          <div class="v4-grid-3">
+            <div class="v4-card">
+              <strong>1. وصف المشروع</strong>
+              <input id="v4-builder-name" class="v4-input" placeholder="اسم المشروع (مثلاً: JABRIX Landing)" />
+              <textarea id="v4-builder-desc" class="v4-textarea" placeholder="صف الموقع أو التطبيق الذي تريد بناءه..."></textarea>
+              <div class="v4-row">
+                <button type="button" class="v4-btn-primary" data-v4-action="builder-create">إنشاء ومعاينة</button>
+                <button type="button" class="v4-btn-secondary" data-v4-action="builder-export">تصدير JSON</button>
+              </div>
+              <div id="v4-builder-status" class="v4-status-msg"></div>
+            </div>
+            <div class="v4-card">
+              <strong>2. معاينة معزولة (Sandboxed Preview)</strong>
+              <iframe id="v4-builder-preview" class="v4-sandbox-frame" sandbox="allow-scripts" title="Builder Sandbox Preview"></iframe>
+            </div>
+            <div class="v4-card">
+              <strong>3. ملفات المشروع</strong>
+              <pre id="v4-builder-files" class="v4-output-pre">لم يتم إنشاء مشروع بعد.</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phase 6: JABRIX Research -->
+        <div class="v4-pane" id="v4-pane-research">
+          <input id="v4-research-query" class="v4-input" placeholder="سؤال البحث أو التحليل..." />
+          <input id="v4-research-filename" class="v4-input" placeholder="اسم الملف (مثلاً: report.md أو data.csv)" value="notes.md" />
+          <textarea id="v4-research-content" class="v4-textarea" placeholder="الصق محتوى المستند أو جدول Markdown/CSV هنا لاستخراج الملخص والجداول وفصل المصادر..."></textarea>
+          <button type="button" class="v4-btn-primary" data-v4-action="run-research">تحليل المستند وفصل المصادر</button>
+          <pre id="v4-research-output" class="v4-output-pre">سيتم فصل حقائق المستند عن المصادر الخارجية وعرض الجداول المستخرجة هنا...</pre>
+        </div>
+
+        <!-- Phase 7: JABRIX Voice -->
+        <div class="v4-pane" id="v4-pane-voice">
+          <div class="v4-voice-stage">
+            <button type="button" id="v4-voice-orb" class="v4-voice-orb" data-v4-action="voice-toggle" aria-label="تفعيل الميكروفون">🎙️</button>
+            <div id="v4-voice-state" class="v4-status-msg">الميكروفون متوقف — اضغط للبدء</div>
+            <div class="v4-row">
+              <select id="v4-voice-lang" class="v4-select" aria-label="لغة الصوت">
+                <option value="ar-SA">العربية (ar-SA)</option>
+                <option value="en-US">English (en-US)</option>
+                <option value="fr-FR">Français (fr-FR)</option>
+              </select>
+              <button type="button" class="v4-btn-secondary" data-v4-action="voice-send">إرسال النص للمحادثة</button>
+              <button type="button" class="v4-btn-secondary" data-v4-action="close">العودة للمحادثة النصية</button>
+            </div>
+            <textarea id="v4-voice-transcript" class="v4-textarea" placeholder="سيظهر النص المحول من الصوت هنا..."></textarea>
+          </div>
+        </div>
+
+        <!-- Phase 3 & 8: Profile, Usage & Subscriptions -->
+        <div class="v4-pane" id="v4-pane-profile">
+          <div class="v4-grid-3">
+            <div class="v4-card">
+              <strong>الملف الشخصي والتفضيلات</strong>
+              <input id="v4-prof-name" class="v4-input" placeholder="الاسم المعروض" />
+              <input id="v4-prof-email" class="v4-input" type="email" placeholder="البريد الإلكتروني" />
+              <button type="button" class="v4-btn-primary" data-v4-action="save-profile">حفظ التفضيلات</button>
+              <button type="button" class="v4-btn-secondary" data-v4-action="email-verify-request">إرسال رمز التحقق للبريد</button>
+              <input id="v4-email-code" class="v4-input" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق من البريد" />
+              <button type="button" class="v4-btn-secondary" data-v4-action="email-verify-confirm">تأكيد البريد</button>
+              <div id="v4-prof-status" class="v4-status-msg"></div>
+            </div>
+            <div class="v4-card">
+              <strong>الاستهلاك والخطة الحالية</strong>
+              <pre id="v4-sub-summary" class="v4-output-pre">جاري تحميل بيانات الاشتراك والحصص...</pre>
+            </div>
+            <div class="v4-card">
+              <strong>خطط JABRIX AI</strong>
+              <div id="v4-plans-list" class="v4-row"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phase 2: Authentication & Recovery -->
+        <div class="v4-pane" id="v4-pane-auth">
+          <div class="v4-auth-box">
+            <strong>تسجيل الدخول / إنشاء حساب</strong>
+            <input id="v4-auth-username" class="v4-input" placeholder="اسم المستخدم (3 أحرف على الأقل)" />
+            <input id="v4-auth-password" class="v4-input" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" />
+            <div class="v4-row">
+              <button type="button" class="v4-btn-primary" data-v4-action="auth-login">تسجيل الدخول</button>
+              <button type="button" class="v4-btn-secondary" data-v4-action="auth-register">إنشاء حساب</button>
+              <button type="button" class="v4-btn-secondary" data-v4-action="auth-reset-req">استعادة كلمة المرور</button>
+              <button type="button" class="v4-btn-secondary" data-v4-action="auth-logout">تسجيل الخروج</button>
+            </div>
+            <input id="v4-reset-token" class="v4-input" autocomplete="one-time-code" placeholder="رمز الاستعادة المرسل إلى بريدك" />
+            <input id="v4-reset-password" class="v4-input" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة" />
+            <button type="button" class="v4-btn-secondary" data-v4-action="auth-reset-confirm">تعيين كلمة المرور الجديدة</button>
+            <div id="v4-auth-status" class="v4-status-msg"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Cookie Consent Banner -->
   <div id="cookie-banner" role="region" aria-label="Cookie Consent">
     <span>🍪 نستخدم ملفات تعريف الارتباط (Cookies) لحفظ جلستك ولغتك وإعداداتك تلقائياً.</span>
@@ -1426,6 +1752,9 @@
     let sessions = [];
     let activeSessionId = null;
     let authToken = null;
+    let csrfToken = null;
+    let cookieOnlyAuth = false;
+    let _cookieRefreshPromise = null;
     let stopStreamingFlag = false;
     let pendingImageBase64 = "";
     let pendingImageMime = "";
@@ -1591,11 +1920,71 @@
       return authToken;
     }
 
+    function isBackendRequest(url) {
+      try {
+        const target = new URL(String(url), window.location.href);
+        const backendOrigin = API_BASE ? new URL(API_BASE, window.location.href).origin : window.location.origin;
+        return target.origin === backendOrigin && target.pathname.startsWith("/api/");
+      } catch (e) { return false; }
+    }
+
+    async function refreshCookieSession() {
+      if (_cookieRefreshPromise) return _cookieRefreshPromise;
+      _cookieRefreshPromise = (async () => {
+        try {
+          if (!csrfToken) {
+            const csrfRes = await fetch(API_BASE + "/api/v1/auth/csrf", { credentials: "include", cache: "no-store" });
+            if (!csrfRes.ok) return false;
+            const csrfData = await csrfRes.json();
+            csrfToken = csrfData.csrf_token || null;
+          }
+          if (!csrfToken) return false;
+          const refreshRes = await fetch(API_BASE + "/api/v1/auth/refresh", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken, "X-NourAI-Auth-Mode": "cookie" },
+            body: "{}"
+          });
+          if (!refreshRes.ok) return false;
+          const data = await refreshRes.json();
+          csrfToken = data.csrf_token || null;
+          cookieOnlyAuth = true;
+          authToken = "__cookie_session__";
+          backendOnline = true;
+          return Boolean(csrfToken);
+        } catch (e) { return false; }
+      })().finally(() => { _cookieRefreshPromise = null; });
+      return _cookieRefreshPromise;
+    }
+
+    async function fetchApi(url, options) {
+      const original = options || {};
+      const backendRequest = isBackendRequest(url);
+      const perform = async () => {
+        const headers = new Headers(original.headers || {});
+        if (backendRequest && cookieOnlyAuth) {
+          headers.delete("Authorization");
+          const method = String(original.method || "GET").toUpperCase();
+          if (!["GET", "HEAD", "OPTIONS"].includes(method) && csrfToken) headers.set("X-CSRF-Token", csrfToken);
+        }
+        return fetch(url, {
+          ...original,
+          headers,
+          credentials: backendRequest ? "include" : (original.credentials || "same-origin")
+        });
+      };
+      let response = await perform();
+      if (backendRequest && response.status === 401 && cookieOnlyAuth && !String(url).includes("/auth/refresh")) {
+        if (await refreshCookieSession()) response = await perform();
+      }
+      return response;
+    }
+
     async function fetchWithTimeout(url, options, ms = 4000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ms);
       try {
-        return await fetch(url, { ...(options || {}), signal: controller.signal });
+        return await fetchApi(url, { ...(options || {}), signal: controller.signal });
       } finally {
         clearTimeout(timer);
       }
@@ -1627,6 +2016,7 @@
       const fbIdToken = await fetchFirebaseAnonymousIdToken();
       if (fbIdToken) {
         authToken = fbIdToken;
+        cookieOnlyAuth = false;
         backendOnline = !isStaticHosted || Boolean(customApiBase);
         return authToken;
       }
@@ -1638,22 +2028,26 @@
           return activateServerlessFallback();
         }
       } catch (e) {}
-      const savedToken = getCookie("nourai_token");
-      if (savedToken && API_BASE === "") {
-        authToken = savedToken;
-        return authToken;
-      }
+      try {
+        const cookieCheck = await fetch(API_BASE + "/api/v1/auth/csrf", { credentials: "include", cache: "no-store" });
+        if (cookieCheck.ok) {
+          const cookieData = await cookieCheck.json();
+          csrfToken = cookieData.csrf_token || null;
+          if (csrfToken && await refreshCookieSession()) return authToken;
+        }
+      } catch (e) {}
       try {
         const res = await fetchWithTimeout(
           API_BASE + "/api/v1/auth/guest",
-          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) },
+          { method: "POST", headers: { "Content-Type": "application/json", "X-NourAI-Auth-Mode": "cookie" }, body: JSON.stringify({}) },
           API_BASE === "" ? 4000 : 1200
         );
         if (!res.ok) throw new Error("Backend unavailable (" + res.status + ")");
         const data = await res.json();
-        authToken = data.access_token;
+        csrfToken = data.csrf_token || null;
+        cookieOnlyAuth = data.token_type === "Cookie";
+        authToken = cookieOnlyAuth ? "__cookie_session__" : data.access_token;
         backendOnline = true;
-        setCookie("nourai_token", authToken, 7);
         return authToken;
       } catch (err) {
         return activateServerlessFallback();
@@ -1669,13 +2063,12 @@
         return;
       }
       try {
-        let res = await fetch(API_BASE + "/api/v1/sessions", {
+        let res = await fetchApi(API_BASE + "/api/v1/sessions", {
           headers: { "Authorization": "Bearer " + token }
         });
         if (res.status === 401) {
           authToken = null;
           activeSessionId = null;
-          setCookie("nourai_token", "", -1);
           setCookie("nourai_active_session", "", -1);
           token = await ensureAuthenticated();
           if (!token || !backendOnline) {
@@ -1683,7 +2076,7 @@
             renderSessionList();
             return;
           }
-          res = await fetch(API_BASE + "/api/v1/sessions", {
+          res = await fetchApi(API_BASE + "/api/v1/sessions", {
             headers: { "Authorization": "Bearer " + token }
           });
         }
@@ -1787,7 +2180,7 @@
         return;
       }
       try {
-        const res = await fetch(API_BASE + "/api/v1/sessions/" + sessionId, {
+        const res = await fetchApi(API_BASE + "/api/v1/sessions/" + sessionId, {
           headers: { "Authorization": "Bearer " + token }
         });
         if (!res.ok) {
@@ -1817,7 +2210,7 @@
       if (!newTitle || !newTitle.trim()) return;
       const token = await ensureAuthenticated();
       if (!token) return;
-      const res = await fetch(API_BASE + "/api/v1/sessions/" + sessionId + "/rename", {
+      const res = await fetchApi(API_BASE + "/api/v1/sessions/" + sessionId + "/rename", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1831,7 +2224,7 @@
     async function deleteSession(sessionId) {
       const token = await ensureAuthenticated();
       if (!token) return;
-      const res = await fetch(API_BASE + "/api/v1/sessions/" + sessionId, {
+      const res = await fetchApi(API_BASE + "/api/v1/sessions/" + sessionId, {
         method: "DELETE",
         headers: { "Authorization": "Bearer " + token }
       });
@@ -1850,7 +2243,7 @@
       stopStreamingFlag = true;
       const token = await ensureAuthenticated();
       if (!token) return;
-      await fetch(API_BASE + "/api/v1/chat/stop", {
+      await fetchApi(API_BASE + "/api/v1/chat/stop", {
         method: "POST",
         headers: { "Authorization": "Bearer " + token }
       });
@@ -1871,7 +2264,7 @@
 
     function escapeHtml(str) {
       return String(str ?? "")
-        .replace(/&/g, "&amp;")
+        .replace(/&(?!amp;|lt;|gt;|quot;|#39;|#x[0-9a-f]+;|#\d+;)/gi, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
@@ -1922,13 +2315,17 @@
         if (wsEl) {
           const ws = wsEl.dataset.ws;
           closeSidebarMobile();
-          if (ws === "code") applySmartTool("اكتب كوداً برمجياً واشرحه لـ: ", "💻 JABRIX Code");
-          else if (ws === "builder") applySmartTool("صمم وأنشئ واجهة ويب HTML/CSS/JS كاملة لـ: ", "🧩 JABRIX Builder");
-          else if (ws === "voice") startVoiceInput();
-          else if (ws === "research") applySmartTool("ابحث وحلل بمصادر موثقة حول: ", "🔎 JABRIX Research");
-          else if (ws === "projects") applySmartTool("سلسلة المهام: ", "📁 مشاريعي");
+          if (["code", "builder", "research", "voice", "profile", "auth"].includes(ws)) {
+            openV4Workspace(ws);
+          } else if (ws === "projects") {
+            openV4Workspace("builder");
+          }
           return;
         }
+        const v4TabEl = ev.target.closest("[data-v4-tab]");
+        if (v4TabEl) { openV4Workspace(v4TabEl.dataset.v4Tab || "code"); return; }
+        const v4ActEl = ev.target.closest("[data-v4-action]");
+        if (v4ActEl) { handleV4Action(v4ActEl.dataset.v4Action || "", v4ActEl); return; }
         const starterEl = ev.target.closest("[data-starter]");
         if (starterEl) { useStarterPrompt(starterEl.dataset.starter || ""); return; }
         const toolEl = ev.target.closest("[data-tool-prompt]");
@@ -2116,7 +2513,7 @@
       let html = '<div class="u-tbl-wrap"><table class="u-tbl">';
       rows.forEach((cells, rIdx) => {
         const tag = rIdx === 0 ? "th" : "td";
-        html += "<tr>" + cells.map(c => `<${tag}>${c}</${tag}>`).join("") + "</tr>";
+        html += "<tr>" + cells.map(c => `<${tag}>${escapeHtml(c)}</${tag}>`).join("") + "</tr>";
       });
       html += "</table></div>";
       return html;
@@ -2222,7 +2619,7 @@
       const token = await ensureAuthenticated();
       if (!token) return;
       try {
-        const res = await fetch(API_BASE + "/api/v1/code/run", {
+        const res = await fetchApi(API_BASE + "/api/v1/code/run", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
           body: JSON.stringify({ code: codeStr })
@@ -3571,7 +3968,7 @@ function downloadWebm() {
               top_p: parseFloat(document.getElementById("top-p-input").value),
               max_new_tokens: parseInt(document.getElementById("max-tokens-input").value, 10)
             };
-            let response = await fetch(API_BASE + "/api/v1/chat/stream", {
+            let response = await fetchApi(API_BASE + "/api/v1/chat/stream", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -3583,7 +3980,7 @@ function downloadWebm() {
               activeSessionId = null;
               setCookie("nourai_active_session", "", -1);
               reqBody.session_id = null;
-              response = await fetch(API_BASE + "/api/v1/chat/stream", {
+              response = await fetchApi(API_BASE + "/api/v1/chat/stream", {
                 method: "POST",
                 headers: {
                   "Content-Type": "application/json",
@@ -3834,7 +4231,7 @@ function downloadWebm() {
       const token = await ensureAuthenticated();
       if (!token) return;
       try {
-        const mRes = await fetch(API_BASE + "/api/v1/memories", { headers: { "Authorization": "Bearer " + token } });
+        const mRes = await fetchApi(API_BASE + "/api/v1/memories", { headers: { "Authorization": "Bearer " + token } });
         if (mRes.ok) {
           const mData = await mRes.json();
           const mems = mData.memories || [];
@@ -3960,7 +4357,7 @@ function downloadWebm() {
         } else {
           payloadBody.content = await file.text();
         }
-        const res = await fetch(API_BASE + "/api/v1/documents", {
+        const res = await fetchApi(API_BASE + "/api/v1/documents", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
           body: JSON.stringify(payloadBody)
@@ -3975,6 +4372,376 @@ function downloadWebm() {
         showError(err.message);
       }
       inputEl.value = "";
+    }
+
+    /* === JABRIX AI V4 Unified Workspace Controller (Phases 2-8) === */
+    let _v4CurrentProjectId = "";
+    let _v4VoiceRecognition = null;
+    let _v4VoiceListening = false;
+
+    const _V4_TAB_TITLES = {
+      code: "💻 JABRIX Code — التحليل الثابت واقتراح التعديلات",
+      builder: "🧩 JABRIX Builder — بناء ومعاينة المشاريع (معزول)",
+      research: "🔎 JABRIX Research — تحليل المستندات وفصل المصادر",
+      voice: "🎙️ JABRIX Voice — الوضع الصوتي التفاعلي",
+      profile: "👤 حسابي والخطط والاستهلاك",
+      auth: "🔐 الحساب وتسجيل الدخول والاستعادة"
+    };
+
+    function openV4Workspace(tabName) {
+      const modal = document.getElementById("v4-workspace-modal");
+      if (!modal) return;
+      const targetTab = _V4_TAB_TITLES[tabName] ? tabName : "code";
+      modal.classList.add("open");
+      const titleEl = document.getElementById("v4-modal-title");
+      if (titleEl) titleEl.textContent = _V4_TAB_TITLES[targetTab];
+      document.querySelectorAll(".v4-tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.v4Tab === targetTab);
+      });
+      document.querySelectorAll(".v4-pane").forEach((p) => {
+        p.classList.toggle("active", p.id === ("v4-pane-" + targetTab));
+      });
+      if (targetTab === "profile") {
+        loadV4ProfileAndPlans();
+      }
+    }
+
+    function closeV4Workspace() {
+      const modal = document.getElementById("v4-workspace-modal");
+      if (modal) modal.classList.remove("open");
+      if (_v4VoiceRecognition && _v4VoiceListening) {
+        try { _v4VoiceRecognition.stop(); } catch (e) {}
+        _v4VoiceListening = false;
+        const orb = document.getElementById("v4-voice-orb");
+        if (orb) orb.classList.remove("listening");
+      }
+    }
+
+    async function _v4FetchJson(path, method, bodyObj, requireAuth = true) {
+      const headers = { "Content-Type": "application/json" };
+      if (path === "/api/v1/auth/token" || path === "/api/v1/auth/guest") {
+        headers["X-NourAI-Auth-Mode"] = "cookie";
+      }
+      if (requireAuth) {
+        const tok = await ensureAuthenticated();
+        if (tok) headers["Authorization"] = "Bearer " + tok;
+      }
+      const opts = { method, headers };
+      if (bodyObj !== undefined && method !== "GET") {
+        opts.body = JSON.stringify(bodyObj);
+      }
+      const res = await fetchApi(API_BASE + path, opts);
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = { error: "invalid_json" }; }
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    async function loadV4ProfileAndPlans() {
+      const subPre = document.getElementById("v4-sub-summary");
+      const plansWrap = document.getElementById("v4-plans-list");
+      try {
+        const [profRes, subRes, plansRes] = await Promise.all([
+          _v4FetchJson("/api/v4/profile", "GET", undefined, true),
+          _v4FetchJson("/api/v4/billing/subscription", "GET", undefined, true),
+          _v4FetchJson("/api/v4/billing/plans", "GET", undefined, false)
+        ]);
+        if (profRes.ok && profRes.data) {
+          const p = profRes.data;
+          const nameIn = document.getElementById("v4-prof-name");
+          const emailIn = document.getElementById("v4-prof-email");
+          if (nameIn) nameIn.value = p.display_name || "";
+          if (emailIn) emailIn.value = p.email || "";
+        }
+        if (subPre) {
+          if (subRes.ok) {
+            subPre.textContent = JSON.stringify({
+              plan: subRes.data.plan,
+              status: subRes.data.status,
+              usage_today: subRes.data.usage_today,
+              payment_provider_status: subRes.data.payment_provider_status
+            }, null, 2);
+          } else {
+            subPre.textContent = "تعذر تحميل بيانات الاشتراك (" + subRes.status + ").";
+          }
+        }
+        if (plansWrap && plansRes.ok && Array.isArray(plansRes.data.plans)) {
+          plansWrap.textContent = "";
+          for (const plan of plansRes.data.plans) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "v4-btn-secondary";
+            btn.dataset.v4Action = "select-plan";
+            btn.dataset.v4Plan = plan.plan_id;
+            btn.textContent = plan.name + " (\$" + plan.price_usd_monthly + "/mo · " + plan.max_daily_quota + " req/day)";
+            plansWrap.appendChild(btn);
+          }
+        }
+      } catch (err) {
+        if (subPre) subPre.textContent = "الخادم الخلفي غير متصل حالياً.";
+      }
+    }
+
+    async function handleV4Action(action, triggerEl) {
+      if (action === "close") {
+        closeV4Workspace();
+        return;
+      }
+      if (action === "analyze-code") {
+        const out = document.getElementById("v4-code-output");
+        const lang = document.getElementById("v4-code-lang")?.value || "python";
+        const code = document.getElementById("v4-code-input")?.value || "";
+        if (!code.trim()) {
+          if (out) out.textContent = "يرجى إدخال كود للتحليل الثابت أولاً.";
+          return;
+        }
+        if (out) out.textContent = "جاري الفحص الثابت (بدون تنفيذ على الخادم)...";
+        try {
+          const r = await _v4FetchJson("/api/v4/code/analyze", "POST", { language: lang, code }, true);
+          if (out) out.textContent = JSON.stringify(r.data, null, 2);
+        } catch (err) {
+          if (out) out.textContent = "خطأ في الاتصال بخدمة التحليل: " + err.message;
+        }
+        return;
+      }
+      if (action === "builder-create") {
+        const name = (document.getElementById("v4-builder-name")?.value || "JABRIX Project").trim();
+        const desc = (document.getElementById("v4-builder-desc")?.value || "").trim();
+        const statusEl = document.getElementById("v4-builder-status");
+        const filesPre = document.getElementById("v4-builder-files");
+        const frame = document.getElementById("v4-builder-preview");
+        if (!desc) {
+          if (statusEl) statusEl.textContent = "يرجى كتابة وصف للمشروع أولاً.";
+          return;
+        }
+        if (statusEl) statusEl.textContent = "جاري إنشاء ملفات المشروع...";
+        try {
+          const r = await _v4FetchJson("/api/v4/builder/projects", "POST", { name, description: desc }, true);
+          if (!r.ok || !r.data.project) {
+            if (statusEl) statusEl.textContent = "تعذر إنشاء المشروع: " + (r.data.detail || r.status);
+            return;
+          }
+          const proj = r.data.project;
+          _v4CurrentProjectId = proj.project_id;
+          if (statusEl) statusEl.textContent = "تم إنشاء المشروع (" + proj.project_id + ") — معاينة معزولة نشطة.";
+          if (filesPre) filesPre.textContent = JSON.stringify(Object.keys(proj.files || {}), null, 2) + "\n\n" + (proj.files?.["index.html"] || "");
+          if (frame) {
+            const htmlDoc = proj.files?.["index.html"] || "";
+            const styleContent = proj.files?.["styles.css"] || "";
+            const jsContent = proj.files?.["app.js"] || "";
+            frame.srcdoc = htmlDoc
+              .replace('<link rel="stylesheet" href="styles.css" />', "<style>" + styleContent + "</style>")
+              .replace('<script src="app.js"><\/script>', "<script>" + jsContent + "<\/script>");
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "خطأ في الاتصال: " + err.message;
+        }
+        return;
+      }
+      if (action === "builder-export") {
+        const statusEl = document.getElementById("v4-builder-status");
+        if (!_v4CurrentProjectId) {
+          if (statusEl) statusEl.textContent = "أنشئ مشروعاً أولاً قبل التصدير.";
+          return;
+        }
+        try {
+          const r = await _v4FetchJson("/api/v4/builder/projects/" + encodeURIComponent(_v4CurrentProjectId) + "/export", "GET", undefined, true);
+          if (!r.ok) {
+            if (statusEl) statusEl.textContent = "فشل التصدير (" + r.status + ").";
+            return;
+          }
+          const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = _v4CurrentProjectId + "-export.json";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          if (statusEl) statusEl.textContent = "تم تصدير حزمة المشروع مع بصمات SHA-256.";
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "خطأ في التصدير: " + err.message;
+        }
+        return;
+      }
+      if (action === "run-research") {
+        const query = (document.getElementById("v4-research-query")?.value || "").trim();
+        const filename = (document.getElementById("v4-research-filename")?.value || "notes.md").trim();
+        const content = (document.getElementById("v4-research-content")?.value || "").trim();
+        const out = document.getElementById("v4-research-output");
+        if (!content) {
+          if (out) out.textContent = "يرجى لصق محتوى المستند أولاً.";
+          return;
+        }
+        if (out) out.textContent = "جاري تحليل المستند واستخراج الجداول وفصل المصادر...";
+        try {
+          const r = await _v4FetchJson("/api/v4/research/analyze", "POST", { query, filename, content }, true);
+          if (out) out.textContent = JSON.stringify(r.data, null, 2);
+        } catch (err) {
+          if (out) out.textContent = "خطأ في الاتصال بخدمة البحث: " + err.message;
+        }
+        return;
+      }
+      if (action === "voice-toggle") {
+        const orb = document.getElementById("v4-voice-orb");
+        const stateEl = document.getElementById("v4-voice-state");
+        const transcriptEl = document.getElementById("v4-voice-transcript");
+        const lang = document.getElementById("v4-voice-lang")?.value || "ar-SA";
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          if (stateEl) stateEl.textContent = "المتصفح لا يدعم Web Speech API — يمكنك الكتابة مباشرة في المربع أدناه.";
+          return;
+        }
+        if (_v4VoiceListening && _v4VoiceRecognition) {
+          try { _v4VoiceRecognition.stop(); } catch (e) {}
+          _v4VoiceListening = false;
+          if (orb) orb.classList.remove("listening");
+          if (stateEl) stateEl.textContent = "تم إيقاف الميكروفون.";
+          return;
+        }
+        _v4VoiceRecognition = new SpeechRec();
+        _v4VoiceRecognition.lang = lang;
+        _v4VoiceRecognition.interimResults = true;
+        _v4VoiceRecognition.onresult = (ev) => {
+          let txt = "";
+          for (let i = 0; i < ev.results.length; i++) {
+            txt += ev.results[i][0].transcript;
+          }
+          if (transcriptEl) transcriptEl.value = txt;
+        };
+        _v4VoiceRecognition.onend = () => {
+          _v4VoiceListening = false;
+          if (orb) orb.classList.remove("listening");
+          if (stateEl) stateEl.textContent = "انتهى التسجيل الصوتي — يمكنك المراجعة أو الإرسال.";
+        };
+        _v4VoiceRecognition.onerror = () => {
+          _v4VoiceListening = false;
+          if (orb) orb.classList.remove("listening");
+          if (stateEl) stateEl.textContent = "تعذر الوصول إلى الميكروفون أو تم رفض الإذن.";
+        };
+        _v4VoiceListening = true;
+        if (orb) orb.classList.add("listening");
+        if (stateEl) stateEl.textContent = "جاري الاستماع (" + lang + ")...";
+        try { _v4VoiceRecognition.start(); } catch (e) {}
+        return;
+      }
+      if (action === "voice-send") {
+        const txt = (document.getElementById("v4-voice-transcript")?.value || "").trim();
+        if (!txt) return;
+        closeV4Workspace();
+        const inputEl = document.getElementById("prompt-input");
+        if (inputEl) {
+          inputEl.value = txt;
+          autoResizeTextarea(inputEl);
+          sendStreamingMessage();
+        }
+        return;
+      }
+      if (action === "save-profile") {
+        const display_name = (document.getElementById("v4-prof-name")?.value || "").trim();
+        const email = (document.getElementById("v4-prof-email")?.value || "").trim();
+        const statusEl = document.getElementById("v4-prof-status");
+        const theme = document.getElementById("html-root")?.getAttribute("data-theme") || "dark";
+        const r = await _v4FetchJson("/api/v4/profile", "PATCH", {
+          display_name,
+          email,
+          language: currentLanguage,
+          theme
+        }, true);
+        if (statusEl) {
+          statusEl.textContent = r.ok ? "تم حفظ تفضيلات الملف الشخصي بنجاح ✓" : ("تعذر الحفظ: " + (r.data.error || r.status));
+        }
+        return;
+      }
+      if (action === "email-verify-request" || action === "email-verify-confirm") {
+        const statusEl = document.getElementById("v4-prof-status");
+        const email = (document.getElementById("v4-prof-email")?.value || "").trim();
+        const code = (document.getElementById("v4-email-code")?.value || "").trim();
+        const path = action === "email-verify-request" ? "/api/v4/auth/email/request-verification" : "/api/v4/auth/email/verify";
+        const payload = action === "email-verify-request" ? { email } : { code };
+        const r = await _v4FetchJson(path, "POST", payload, true);
+        if (statusEl) statusEl.textContent = r.ok
+          ? (action === "email-verify-request" ? "إذا كان البريد صالحًا وتم إعداد الإرسال، سيصلك رمز التحقق." : "تم توثيق البريد الإلكتروني بنجاح.")
+          : (r.data.error || "تعذر إتمام التحقق.");
+        return;
+      }
+      if (action === "select-plan") {
+        const planId = triggerEl?.dataset?.v4Plan || "free";
+        const statusEl = document.getElementById("v4-prof-status");
+        const r = await _v4FetchJson("/api/v4/billing/subscription", "POST", { plan_id: planId, confirmed: true }, true);
+        if (statusEl) {
+          statusEl.textContent = r.ok
+            ? ("تم تحديث الخطة إلى " + planId + " (" + (r.data.payment_provider_status || "sandbox") + ")")
+            : ("تعذر تحديث الخطة: " + (r.data.error || r.status));
+        }
+        await loadV4ProfileAndPlans();
+        return;
+      }
+      if (action === "auth-login" || action === "auth-register") {
+        const username = (document.getElementById("v4-auth-username")?.value || "").trim();
+        const password = (document.getElementById("v4-auth-password")?.value || "");
+        const statusEl = document.getElementById("v4-auth-status");
+        try {
+          if (action === "auth-register") {
+            const regRes = await _v4FetchJson("/api/v1/users/register", "POST", { username, password }, false);
+            if (!regRes.ok) {
+              if (statusEl) statusEl.textContent = "فشل إنشاء الحساب: " + (regRes.data.error || regRes.status);
+              return;
+            }
+          }
+          const r = await _v4FetchJson("/api/v1/auth/token", "POST", { username, password }, false);
+          if (r.ok && r.data.csrf_token) {
+            csrfToken = r.data.csrf_token;
+            cookieOnlyAuth = r.data.token_type === "Cookie";
+            authToken = cookieOnlyAuth ? "__cookie_session__" : r.data.access_token;
+            if (statusEl) statusEl.textContent = "تمت المصادقة بنجاح باسم " + username + " ✓";
+            await refreshSessionList();
+          } else {
+            if (statusEl) statusEl.textContent = "فشلت العملية: " + (r.data.error || r.status);
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "خطأ في الاتصال بالخادم: " + err.message;
+        }
+        return;
+      }
+      if (action === "auth-logout") {
+        const statusEl = document.getElementById("v4-auth-status");
+        try {
+          await _v4FetchJson("/api/v1/auth/logout", "POST", {}, true);
+        } finally {
+          authToken = null;
+          if (statusEl) statusEl.textContent = "تم تسجيل الخروج من الجلسة الحالية.";
+          await refreshSessionList();
+        }
+        return;
+      }
+      if (action === "auth-reset-req") {
+        const username = (document.getElementById("v4-auth-username")?.value || "").trim();
+        const statusEl = document.getElementById("v4-auth-status");
+        try {
+          const r = await _v4FetchJson("/api/v4/auth/password/request-reset", "POST", { username }, false);
+          if (statusEl) statusEl.textContent = r.ok
+            ? "إذا كان الحساب مرتبطًا ببريد موثّق ومهيأ للاستلام، فسيصلك رمز الاستعادة."
+            : (r.data.error || "تعذر معالجة الطلب.");
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "خطأ في الاتصال: " + err.message;
+        }
+        return;
+      }
+      if (action === "auth-reset-confirm") {
+        const username = (document.getElementById("v4-auth-username")?.value || "").trim();
+        const reset_token = (document.getElementById("v4-reset-token")?.value || "").trim();
+        const new_password = document.getElementById("v4-reset-password")?.value || "";
+        const statusEl = document.getElementById("v4-auth-status");
+        try {
+          const r = await _v4FetchJson("/api/v4/auth/password/confirm-reset", "POST", { username, reset_token, new_password }, false);
+          if (statusEl) statusEl.textContent = r.ok ? "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة." : (r.data.error || "رمز الاستعادة غير صالح أو منتهي.");
+          if (r.ok) {
+            document.getElementById("v4-reset-token").value = "";
+            document.getElementById("v4-reset-password").value = "";
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "خطأ في الاتصال بالخادم.";
+        }
+      }
     }
 
     window.addEventListener("DOMContentLoaded", async () => {

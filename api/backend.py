@@ -18,14 +18,15 @@ from typing import Any
 from urllib.parse import urlparse
 
 from api.gateway import SecureAIGateway, redact_secrets
+from api.v4_platform import V4PlatformService
 from inference.engine import GenerationConfig, InferenceEngine, StreamChunk
 from nourai.capabilities import NourAICapabilityEngine
 from nourai.memory_and_rag import (
     LocalDocumentRAGStore,
     LongTermMemoryStore,
     extract_memories_from_message,
-    extract_text_from_binary_upload,
 )
+from nourai.document_worker import DocumentWorkerError, extract_text_in_worker
 from nourai.orchestrator import AutonomousOrchestrator, contains_sensitive_secret, sanitize_untrusted_text
 from nourai.web_search import NourAIWebAndSmartEngine
 
@@ -41,6 +42,11 @@ class UserManager:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
             self._init_db()
             self._load_from_db()
+
+    @staticmethod
+    def _hash_password(password: str, salt: str, iterations: int = 600_000) -> str:
+        digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), iterations).hex()
+        return f"pbkdf2_sha256${iterations}${digest}"
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=10.0)
@@ -59,19 +65,23 @@ class UserManager:
                     salt TEXT NOT NULL,
                     password_hash TEXT NOT NULL,
                     role TEXT NOT NULL,
-                    created_at REAL NOT NULL
+                    created_at REAL NOT NULL,
+                    password_changed_at REAL NOT NULL DEFAULT 0
                 )
                 """
             )
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(prod_users)").fetchall()}
+            if "password_changed_at" not in cols:
+                conn.execute("ALTER TABLE prod_users ADD COLUMN password_changed_at REAL NOT NULL DEFAULT 0")
 
     def _load_from_db(self) -> None:
         if not self.db_path:
             return
         with closing(self._connect()) as conn, conn:
             rows = conn.execute(
-                "SELECT user_id, username, salt, password_hash, role, created_at FROM prod_users"
+                "SELECT user_id, username, salt, password_hash, role, created_at, password_changed_at FROM prod_users"
             ).fetchall()
-            for uid, uname, salt, phash, role, cat in rows:
+            for uid, uname, salt, phash, role, cat, pwd_changed in rows:
                 self._users[uname] = {
                     "user_id": uid,
                     "username": uname,
@@ -79,6 +89,7 @@ class UserManager:
                     "password_hash": phash,
                     "role": role,
                     "created_at": float(cat),
+                    "password_changed_at": float(pwd_changed or 0),
                 }
 
     def register_user(self, username: str, password: str, *, role: str = "user") -> dict[str, Any]:
@@ -93,7 +104,7 @@ class UserManager:
             if username in self._users:
                 raise ValueError(f"user already exists: {username}")
             salt = secrets.token_hex(16)
-            pwd_hash = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000).hex()
+            pwd_hash = self._hash_password(password, salt)
             user_id = f"usr_{secrets.token_hex(8)}"
             record = {
                 "user_id": user_id,
@@ -102,30 +113,112 @@ class UserManager:
                 "password_hash": pwd_hash,
                 "role": role,
                 "created_at": time.time(),
+                "password_changed_at": time.time(),
             }
             self._users[username] = record
             if self.db_path:
                 with closing(self._connect()) as conn, conn:
                     conn.execute(
-                        "INSERT OR REPLACE INTO prod_users(user_id, username, salt, password_hash, role, created_at) VALUES(?, ?, ?, ?, ?, ?)",
-                        (user_id, username, salt, pwd_hash, role, record["created_at"]),
+                        "INSERT INTO prod_users(user_id, username, salt, password_hash, role, created_at, password_changed_at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                        (user_id, username, salt, pwd_hash, role, record["created_at"], record["password_changed_at"]),
                     )
             return {"user_id": user_id, "username": username, "role": role}
 
     def verify_credentials(self, username: str, password: str) -> dict[str, Any] | None:
         with self._lock:
+            if self.db_path:
+                with closing(self._connect()) as conn:
+                    row = conn.execute(
+                        "SELECT user_id, username, salt, password_hash, role, created_at, password_changed_at FROM prod_users WHERE username = ?",
+                        ((username or "").strip(),),
+                    ).fetchone()
+                if row:
+                    self._users[row[1]] = {
+                        "user_id": row[0], "username": row[1], "salt": row[2], "password_hash": row[3],
+                        "role": row[4], "created_at": float(row[5]), "password_changed_at": float(row[6] or 0),
+                    }
+                else:
+                    self._users.pop((username or "").strip(), None)
             user = self._users.get((username or "").strip())
             if not user:
                 return None
-            candidate = hashlib.pbkdf2_hmac(
-                "sha256",
-                (password or "").encode("utf-8"),
-                user["salt"].encode("utf-8"),
-                100_000,
-            ).hex()
-            if not hmac.compare_digest(candidate, user["password_hash"]):
+            stored = str(user["password_hash"])
+            try:
+                algorithm, iteration_text, expected = stored.split("$", 2)
+                iterations = int(iteration_text)
+                if algorithm != "pbkdf2_sha256" or iterations < 1 or iterations > 2_000_000:
+                    return None
+            except ValueError:
+                iterations, expected = 100_000, stored
+            candidate = hashlib.pbkdf2_hmac("sha256", (password or "").encode("utf-8"), user["salt"].encode("utf-8"), iterations).hex()
+            if not hmac.compare_digest(candidate, expected):
                 return None
-            return {"user_id": user["user_id"], "username": user["username"], "role": user["role"]}
+            if iterations < 600_000:
+                user["salt"] = secrets.token_hex(16)
+                user["password_hash"] = self._hash_password(password, user["salt"])
+                user["password_changed_at"] = time.time()
+                if self.db_path:
+                    with closing(self._connect()) as conn, conn:
+                        conn.execute(
+                            "UPDATE prod_users SET salt = ?, password_hash = ?, password_changed_at = ? WHERE user_id = ?",
+                            (user["salt"], user["password_hash"], user["password_changed_at"], user["user_id"]),
+                        )
+            return {
+                "user_id": user["user_id"],
+                "username": user["username"],
+                "role": user["role"],
+                "password_changed_at": user.get("password_changed_at", 0),
+            }
+
+    def change_password(self, user_id: str, new_password: str) -> bool:
+        if not isinstance(new_password, str) or len(new_password) < 8:
+            raise ValueError("new password must be at least 8 characters")
+        with self._lock:
+            user = next((candidate for candidate in self._users.values() if candidate["user_id"] == user_id), None)
+            if not user:
+                return False
+            salt = secrets.token_hex(16)
+            password_hash = self._hash_password(new_password, salt)
+            changed_at = time.time()
+            if self.db_path:
+                with closing(self._connect()) as conn, conn:
+                    result = conn.execute(
+                        "UPDATE prod_users SET salt = ?, password_hash = ?, password_changed_at = ? WHERE user_id = ?",
+                        (salt, password_hash, changed_at, user_id),
+                    )
+                    if result.rowcount != 1:
+                        return False
+                    exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'auth_sessions'").fetchone()
+                    if exists:
+                        conn.execute(
+                            "UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+                            (int(changed_at), user_id),
+                        )
+            user.update({"salt": salt, "password_hash": password_hash, "password_changed_at": changed_at})
+            return True
+
+    def get_user_by_id(self, user_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            if self.db_path:
+                with closing(self._connect()) as conn:
+                    row = conn.execute(
+                        "SELECT user_id, username, salt, password_hash, role, created_at, password_changed_at FROM prod_users WHERE user_id = ?",
+                        (user_id,),
+                    ).fetchone()
+                if row:
+                    self._users[row[1]] = {
+                        "user_id": row[0], "username": row[1], "salt": row[2], "password_hash": row[3],
+                        "role": row[4], "created_at": float(row[5]), "password_changed_at": float(row[6] or 0),
+                    }
+                else:
+                    for name, candidate in list(self._users.items()):
+                        if candidate["user_id"] == user_id:
+                            del self._users[name]
+                            break
+            for user in self._users.values():
+                if user["user_id"] == user_id:
+                    return dict(user)
+        return None
 
     def delete_user(self, user_id: str) -> bool:
         with self._lock:
@@ -153,21 +246,120 @@ class UserManager:
 class AuthManager:
     """HMAC-SHA256 signed bearer token issuer and validator."""
 
-    def __init__(self, secret_key: str | None = None, ttl_seconds: int = 3600):
-        self._secret = (secret_key or secrets.token_hex(32)).encode("utf-8")
+    def __init__(
+        self,
+        secret_key: str | None = None,
+        ttl_seconds: int = 3600,
+        db_path: str | Path | None = None,
+        refresh_ttl_seconds: int = 30 * 24 * 60 * 60,
+    ):
+        if not secret_key or len(secret_key.encode("utf-8")) < 32:
+            raise ValueError("NOURAI_SECRET_KEY must contain at least 32 bytes")
+        self._secret = secret_key.encode("utf-8")
         self.ttl_seconds = int(ttl_seconds)
+        self.refresh_ttl_seconds = int(refresh_ttl_seconds)
+        if self.ttl_seconds <= 0 or self.refresh_ttl_seconds < self.ttl_seconds:
+            raise ValueError("token and refresh lifetimes must be positive and refresh lifetime must be longer")
+        self.db_path = Path(db_path) if db_path else None
+        self._revoked_jti: dict[str, int] = {}
+        self._lock = threading.Lock()
+        self._verify_count = 0
+        if self.db_path:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            with closing(self._connect()) as conn, conn:
+                conn.execute(
+                    """CREATE TABLE IF NOT EXISTS auth_sessions (
+                        jti_hash TEXT PRIMARY KEY,
+                        user_id TEXT NOT NULL,
+                        expires_at INTEGER NOT NULL,
+                        revoked_at INTEGER,
+                        csrf_hash TEXT NOT NULL DEFAULT '',
+                        refresh_expires_at INTEGER NOT NULL DEFAULT 0
+                    )"""
+                )
+                columns = {row[1] for row in conn.execute("PRAGMA table_info(auth_sessions)").fetchall()}
+                if "csrf_hash" not in columns:
+                    conn.execute("ALTER TABLE auth_sessions ADD COLUMN csrf_hash TEXT NOT NULL DEFAULT ''")
+                if "refresh_expires_at" not in columns:
+                    conn.execute("ALTER TABLE auth_sessions ADD COLUMN refresh_expires_at INTEGER NOT NULL DEFAULT 0")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_auth_sessions_expiry ON auth_sessions(expires_at)")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id, revoked_at)")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_auth_sessions_refresh_expiry ON auth_sessions(refresh_expires_at)")
+                conn.execute("DELETE FROM auth_sessions WHERE refresh_expires_at <= ?", (int(time.time()),))
 
-    def issue_token(self, user: dict[str, Any]) -> str:
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(str(self.db_path), timeout=10.0)
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=10000")
+        return conn
+
+    @staticmethod
+    def _jti_hash(jti: str) -> str:
+        return hashlib.sha256(jti.encode("utf-8")).hexdigest()
+
+    def revoke(self, claims: dict[str, Any]) -> None:
+        jti = str(claims.get("jti", ""))
+        if jti:
+            if self.db_path:
+                with closing(self._connect()) as conn, conn:
+                    conn.execute(
+                        "UPDATE auth_sessions SET revoked_at = ? WHERE jti_hash = ? AND revoked_at IS NULL",
+                        (int(time.time()), self._jti_hash(jti)),
+                    )
+            with self._lock:
+                if len(self._revoked_jti) > 2048:
+                    now = int(time.time())
+                    self._revoked_jti = {key: expiry for key, expiry in self._revoked_jti.items() if expiry >= now}
+                self._revoked_jti[jti] = int(claims.get("exp", 0))
+
+    def verify_csrf(self, claims: dict[str, Any], candidate: str | None) -> bool:
+        jti = str(claims.get("jti", ""))
+        csrf = str(claims.get("csrf", ""))
+        if not (jti and csrf and candidate and hmac.compare_digest(csrf, str(candidate))):
+            return False
+        if not self.db_path:
+            return True
+        try:
+            with closing(self._connect()) as conn:
+                row = conn.execute(
+                    "SELECT csrf_hash, revoked_at, refresh_expires_at FROM auth_sessions WHERE jti_hash = ?",
+                    (self._jti_hash(jti),),
+                ).fetchone()
+            return bool(
+                row and row[1] is None and int(row[2]) > int(time.time())
+                and hmac.compare_digest(str(row[0]), self._jti_hash(csrf))
+            )
+        except sqlite3.Error:
+            return False
+
+    def issue_token_and_claims(self, user: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         payload = {
             "sub": user["user_id"],
             "username": user["username"],
             "role": user.get("role", "user"),
+            "jti": secrets.token_urlsafe(18),
+            "csrf": secrets.token_urlsafe(32),
             "iat": int(time.time()),
             "exp": int(time.time()) + self.ttl_seconds,
         }
+        if "password_changed_at" in user:
+            payload["pwd"] = int(float(user["password_changed_at"]) * 1000)
         body = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")).decode("ascii")
         sig = hmac.new(self._secret, body.encode("ascii"), hashlib.sha256).hexdigest()
-        return f"{body}.{sig}"
+        if self.db_path:
+            # Old stateless tokens are not accepted in persistent-session mode.
+            with closing(self._connect()) as conn, conn:
+                now = int(time.time())
+                conn.execute("DELETE FROM auth_sessions WHERE refresh_expires_at <= ?", (now,))
+                conn.execute(
+                    "INSERT INTO auth_sessions(jti_hash, user_id, expires_at, revoked_at, csrf_hash, refresh_expires_at) VALUES(?, ?, ?, NULL, ?, ?)",
+                    (self._jti_hash(payload["jti"]), str(payload["sub"]), payload["exp"], self._jti_hash(payload["csrf"]), now + self.refresh_ttl_seconds),
+                )
+        return f"{body}.{sig}", payload
+
+    def issue_token(self, user: dict[str, Any]) -> str:
+        token, _ = self.issue_token_and_claims(user)
+        return token
 
     def verify_token(self, token: str | None) -> dict[str, Any] | None:
         if not token or not isinstance(token, str) or "." not in token:
@@ -185,7 +377,70 @@ class AuthManager:
             payload = json.loads(base64.urlsafe_b64decode(body.encode("ascii")).decode("utf-8"))
         except Exception:
             return None
-        if int(payload.get("exp", 0)) < int(time.time()):
+        now = int(time.time())
+        if int(payload.get("exp", 0)) <= now:
+            if self.db_path:
+                try:
+                    with closing(self._connect()) as conn, conn:
+                        conn.execute("DELETE FROM auth_sessions WHERE refresh_expires_at <= ?", (now,))
+                except sqlite3.Error:
+                    pass
+            return None
+        if self.db_path:
+            jti = str(payload.get("jti", ""))
+            # Require the new session claim; pre-migration stateless tokens must sign in again.
+            if not jti:
+                return None
+            try:
+                with closing(self._connect()) as conn, conn:
+                    row = conn.execute(
+                        "SELECT expires_at, revoked_at, refresh_expires_at FROM auth_sessions WHERE jti_hash = ? AND user_id = ?",
+                        (self._jti_hash(jti), str(payload.get("sub", ""))),
+                    ).fetchone()
+                    if not row or row[1] is not None or int(row[0]) <= now or int(row[2]) <= now:
+                        return None
+                with self._lock:
+                    self._verify_count += 1
+                    prune = self._verify_count % 64 == 0
+                if prune:
+                    with closing(self._connect()) as conn, conn:
+                        conn.execute("DELETE FROM auth_sessions WHERE refresh_expires_at <= ?", (now,))
+            except sqlite3.Error:
+                return None
+        with self._lock:
+            if self._revoked_jti.get(str(payload.get("jti", "")), 0) >= int(time.time()):
+                return None
+        return payload
+
+    def verify_refresh_token(self, token: str | None) -> dict[str, Any] | None:
+        """Validate the signed browser cookie for rotation, allowing its access exp to pass."""
+        if not token or not isinstance(token, str) or "." not in token:
+            return None
+        parts = token.split(".")
+        if len(parts) != 2:
+            return None
+        body, sig = parts
+        expected = hmac.new(self._secret, body.encode("ascii"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected):
+            return None
+        try:
+            payload = json.loads(base64.urlsafe_b64decode(body.encode("ascii")).decode("utf-8"))
+        except Exception:
+            return None
+        if not payload.get("jti") or not payload.get("sub"):
+            return None
+        if not self.db_path:
+            return None
+        now = int(time.time())
+        try:
+            with closing(self._connect()) as conn:
+                row = conn.execute(
+                    "SELECT revoked_at, refresh_expires_at FROM auth_sessions WHERE jti_hash = ? AND user_id = ?",
+                    (self._jti_hash(str(payload["jti"])), str(payload["sub"])),
+                ).fetchone()
+            if not row or row[0] is not None or int(row[1]) <= now:
+                return None
+        except sqlite3.Error:
             return None
         return payload
 
@@ -424,10 +679,19 @@ def build_openapi_spec() -> dict[str, Any]:
                 "delete": {"summary": "Delete authenticated user account and all sessions", "responses": {"200": {"description": "Deleted"}}},
             },
             "/api/v1/auth/token": {
-                "post": {"summary": "Authenticate and issue an HMAC-SHA256 bearer token", "responses": {"200": {"description": "Token issued"}}},
+                "post": {"summary": "Authenticate; use legacy Bearer response or X-NourAI-Auth-Mode: cookie for HttpOnly-cookie mode", "responses": {"200": {"description": "Session issued"}}},
             },
             "/api/v1/auth/guest": {
-                "post": {"summary": "Issue a local browser session guest bearer token", "responses": {"200": {"description": "Guest token issued"}}},
+                "post": {"summary": "Issue a guest session; cookie mode omits access_token from JSON", "responses": {"200": {"description": "Guest session issued"}}},
+            },
+            "/api/v1/auth/csrf": {
+                "get": {"summary": "Get CSRF token for the current browser cookie session", "responses": {"200": {"description": "CSRF token"}}},
+            },
+            "/api/v1/auth/refresh": {
+                "post": {"summary": "Rotate an active or refreshable browser session cookie", "responses": {"200": {"description": "Session rotated"}}},
+            },
+            "/api/v1/auth/password/change": {
+                "post": {"summary": "Change the authenticated user's password and revoke all sessions", "responses": {"200": {"description": "Password updated; sign-in required"}}},
             },
             "/api/v1/sessions": {
                 "get": {"summary": "List authenticated user's chat sessions", "responses": {"200": {"description": "Session list"}}},
@@ -461,6 +725,15 @@ SAFETY_BLOCKLIST_PATTERNS = (
 )
 
 
+def production_secret_is_weak(secret: str) -> bool:
+    candidate = str(secret or "").strip().lower()
+    return (
+        len(str(secret or "").encode("utf-8")) < 32
+        or len(set(candidate)) < 8
+        or any(marker in candidate for marker in ("replace-with", "changeme", "change-me", "your-secret", "placeholder", "example-secret"))
+    )
+
+
 class NourAIBackend:
     """Core REST API dispatcher for NourAI."""
 
@@ -476,6 +749,25 @@ class NourAIBackend:
         require_firebase_auth: bool = False,
     ):
         repo_root = Path(__file__).resolve().parents[1]
+        resolved_secret = secret_key or os.environ.get("NOURAI_SECRET_KEY")
+        production_mode = bool(os.environ.get("RENDER") or os.environ.get("NOURAI_ENV", "").lower() == "production")
+        if production_mode and production_secret_is_weak(resolved_secret or ""):
+            raise RuntimeError("NOURAI_SECRET_KEY must be a non-default high-entropy value of at least 32 bytes in production")
+        # Local development gets a stable, private key instead of a new key per process.
+        if not resolved_secret:
+            local_secret = repo_root / "data" / "production" / ".jwt_secret"
+            local_secret.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                resolved_secret = local_secret.read_text(encoding="utf-8").strip()
+            except OSError:
+                resolved_secret = ""
+            if len(resolved_secret.encode("utf-8")) < 32:
+                resolved_secret = secrets.token_hex(32)
+                local_secret.write_text(resolved_secret, encoding="utf-8")
+                try:
+                    os.chmod(local_secret, 0o600)
+                except OSError:
+                    pass
         default_ckpt = Path("checkpoints/v1_2/nourai_v1_2_model.pt")
         if not default_ckpt.is_file():
             default_ckpt = repo_root / "checkpoints" / "v1_2" / "nourai_v1_2_model.pt"
@@ -487,10 +779,11 @@ class NourAIBackend:
         self.use_capabilities = bool(use_capabilities)
         self.db_path = Path(db_path) if db_path else None
         self.users = UserManager(db_path=self.db_path)
-        resolved_secret = secret_key or os.environ.get("NOURAI_SECRET_KEY") or secrets.token_hex(32)
-        self.auth = AuthManager(secret_key=resolved_secret)
+        self.auth = AuthManager(secret_key=resolved_secret, db_path=self.db_path)
         self.rate_limiter = RateLimiter(max_requests=rate_limit_per_minute, window_seconds=60.0)
         self.auth_rate_limiter = RateLimiter(max_requests=rate_limit_per_minute, window_seconds=60.0)
+        self.recovery_rate_limiter = RateLimiter(max_requests=5, window_seconds=900.0)
+        self.email_code_rate_limiter = RateLimiter(max_requests=5, window_seconds=900.0)
         self.admin_rate_limiter = RateLimiter(max_requests=max(3, rate_limit_per_minute // 2), window_seconds=60.0)
         self.sessions = SessionManager(db_path=self.db_path)
         self.memories = LongTermMemoryStore(db_path=self.db_path)
@@ -501,11 +794,44 @@ class NourAIBackend:
             enable_free_pollinations=False,
             quota_db_path=self.db_path,
         )
+        self.v4 = V4PlatformService(db_path=self.db_path)
         self._cancel_lock = threading.Lock()
         self._active_cancellations: dict[str, tuple[str, str, threading.Event]] = {}
         self._repo_root = repo_root
         self._v3_router = None
         self.openapi = build_openapi_spec()
+
+    def _auth_cookie(self, token: str, request_is_https: bool) -> str:
+        production = bool(os.environ.get("RENDER") or os.environ.get("NOURAI_ENV", "").lower() == "production")
+        secure = request_is_https or production
+        same_site = "None" if secure else "Lax"
+        cookie = f"nourai_token={token}; Path=/; HttpOnly; SameSite={same_site}; Max-Age={self.auth.refresh_ttl_seconds}"
+        return cookie + ("; Secure" if secure else "")
+
+    @staticmethod
+    def _cookie_only_requested(headers: dict[str, str]) -> bool:
+        mode = headers.get("X-NourAI-Auth-Mode") or headers.get("x-nourai-auth-mode") or ""
+        return mode.strip().lower() == "cookie"
+
+    @staticmethod
+    def _request_cookie(headers: dict[str, str], name: str) -> str:
+        value = headers.get("Cookie") or headers.get("cookie") or ""
+        for item in value.split(";"):
+            key, separator, cookie_value = item.strip().partition("=")
+            if separator and key == name:
+                return cookie_value.strip()
+        return ""
+
+    @staticmethod
+    def _auth_response(token: str, csrf_token: str, user: dict[str, Any], cookie_only: bool) -> dict[str, Any]:
+        result: dict[str, Any] = {
+            "csrf_token": csrf_token,
+            "token_type": "Cookie" if cookie_only else "Bearer",
+            "user": user,
+        }
+        if not cookie_only:
+            result["access_token"] = token
+        return result
 
     def _run_central_orchestrator(
         self,
@@ -714,11 +1040,22 @@ class NourAIBackend:
             "Vary": "Origin",
             "Access-Control-Allow-Origin": allow_origin,
             "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization, X-CSRF-Token, X-NourAI-Auth-Mode",
+            "Access-Control-Allow-Credentials": "true",
         }
 
         if method == "OPTIONS":
             return 204, sec_headers, {}
+
+        if method == "POST" and route in ("/api/v1/auth/token", "/api/v1/auth/guest") and origin:
+            referer = (headers.get("Referer") or headers.get("referer") or "").strip()
+            referer_origin = ""
+            if referer:
+                parsed_referer = urlparse(referer)
+                if parsed_referer.scheme and parsed_referer.netloc and not parsed_referer.username and not parsed_referer.password:
+                    referer_origin = f"{parsed_referer.scheme}://{parsed_referer.netloc}"
+            if not (origin in allowed_origins or is_local_origin) or (referer_origin and referer_origin != origin):
+                return 403, sec_headers, {"error": "authentication Origin validation failed"}
 
         # Public routes
         if method == "GET" and route == "/" and ui_html_provider is not None:
@@ -816,6 +1153,51 @@ class NourAIBackend:
                     logo_path.read_text(encoding="utf-8"),
                 )
 
+        if method == "GET" and route == "/api/v4/auth/providers":
+            return 200, sec_headers, self.v4.get_auth_providers()
+
+        if method == "GET" and route == "/api/v4/billing/plans":
+            return 200, sec_headers, {"plans": self.v4.list_plans()}
+
+        if method == "POST" and route == "/api/v4/auth/password/request-reset":
+            rst_ok, rst_rem = self.auth_rate_limiter.allow(f"pwd_reset:{client_ip}")
+            sec_headers["X-RateLimit-Remaining"] = str(rst_rem)
+            if not rst_ok:
+                return 429, sec_headers, {"error": "rate limit exceeded; please retry later"}
+            uname = str(body.get("username", "")).strip().lower()
+            acct_hash = hashlib.sha256(uname.encode("utf-8")).hexdigest()[:16]
+            acct_ok, _ = self.recovery_rate_limiter.allow(f"pwd_reset_account:{acct_hash}")
+            if acct_ok:
+                try:
+                    resp_obj, _ = self.v4.request_password_reset(self.users, str(body.get("username", "")))
+                except Exception:
+                    # SMTP errors have the same public response as unknown or unverified accounts.
+                    resp_obj = {"status": "if_account_exists_reset_issued", "expires_in_seconds": 900}
+            else:
+                resp_obj = {"status": "if_account_exists_reset_issued", "expires_in_seconds": 900}
+            return 200, sec_headers, resp_obj
+
+        if method == "POST" and route == "/api/v4/auth/password/confirm-reset":
+            rst_ok, rst_rem = self.auth_rate_limiter.allow(f"pwd_confirm:{client_ip}")
+            sec_headers["X-RateLimit-Remaining"] = str(rst_rem)
+            if not rst_ok:
+                return 429, sec_headers, {"error": "rate limit exceeded; please retry later"}
+            uname_hash = hashlib.sha256(str(body.get("username", "")).strip().lower().encode("utf-8")).hexdigest()[:16]
+            confirm_ok, confirm_rem = self.recovery_rate_limiter.allow(f"pwd_confirm_account:{uname_hash}")
+            sec_headers["X-RateLimit-Remaining"] = str(confirm_rem)
+            if not confirm_ok:
+                return 400, sec_headers, {"error": "invalid or expired reset token"}
+            try:
+                res = self.v4.confirm_password_reset(
+                    self.users,
+                    str(body.get("username", "")),
+                    str(body.get("reset_token", "")),
+                    str(body.get("new_password", "")),
+                )
+                return 200, sec_headers, res
+            except ValueError as exc:
+                return 400, sec_headers, {"error": str(exc)}
+
         if method == "GET" and route == "/manifest.json":
             return 200, sec_headers, {
                 "name": "JABRIX AI",
@@ -845,6 +1227,29 @@ class NourAIBackend:
 
         if method == "GET" and route == "/api/v1/openapi.json":
             return 200, sec_headers, self.openapi
+
+        if method == "POST" and route == "/api/security/csp-report":
+            report_ok, _ = self.auth_rate_limiter.allow(f"csp_report:{client_ip}")
+            if not report_ok:
+                return 204, sec_headers, {}
+            raw_report = body.get("csp-report", body)
+            if isinstance(raw_report, dict):
+                def _safe_source(value: Any) -> str:
+                    raw = str(value or "")[:2048]
+                    if raw in ("inline", "eval", "data", "blob"):
+                        return raw
+                    parsed_source = urlparse(raw)
+                    if parsed_source.scheme and parsed_source.hostname:
+                        return f"{parsed_source.scheme}://{parsed_source.hostname[:128]}"
+                    return "self" if raw else "unknown"
+
+                safe_report = {
+                    "directive": str(raw_report.get("effective-directive") or raw_report.get("violated-directive") or "unknown")[:80],
+                    "blocked_source": _safe_source(raw_report.get("blocked-uri")),
+                    "document_origin": _safe_source(raw_report.get("document-uri")),
+                }
+                self.v4.log_security_event("system", "csp_violation_report", "warn", json.dumps(safe_report, separators=(",", ":")))
+            return 204, sec_headers, {}
 
         if route.startswith("/api/v3/"):
             pub_v3 = self.get_v3_router().handle_public(method, route, sec_headers)
@@ -897,16 +1302,16 @@ class NourAIBackend:
             )
             if not user:
                 return 401, sec_headers, {"error": "invalid username or password"}
-            token = self.auth.issue_token(user)
+            token, token_claims = self.auth.issue_token_and_claims(user)
             is_https = (
                 (headers.get("X-Forwarded-Proto") or headers.get("x-forwarded-proto") or "").lower() == "https"
                 or origin.startswith("https://")
             )
-            cookie_flags = f"nourai_token={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={self.auth.ttl_seconds}"
-            if is_https:
-                cookie_flags += "; Secure"
+            cookie_flags = self._auth_cookie(token, is_https)
             sec_headers["Set-Cookie"] = cookie_flags
-            return 200, sec_headers, {"access_token": token, "token_type": "Bearer", "user": user}
+            return 200, sec_headers, self._auth_response(
+                token, str(token_claims["csrf"]), user, self._cookie_only_requested(headers)
+            )
 
         if method == "POST" and route == "/api/v1/auth/guest":
             if self.require_firebase_auth:
@@ -918,27 +1323,148 @@ class NourAIBackend:
             guest_uname = f"guest_{secrets.token_hex(4)}"
             guest_pwd = f"GuestPass#{secrets.token_hex(6)}"
             user = self.users.register_user(guest_uname, guest_pwd, role="user")
-            token = self.auth.issue_token(user)
+            token, token_claims = self.auth.issue_token_and_claims(user)
             is_https = (
                 (headers.get("X-Forwarded-Proto") or headers.get("x-forwarded-proto") or "").lower() == "https"
                 or origin.startswith("https://")
             )
-            cookie_flags = f"nourai_token={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={self.auth.ttl_seconds}"
-            if is_https:
-                cookie_flags += "; Secure"
+            cookie_flags = self._auth_cookie(token, is_https)
             sec_headers["Set-Cookie"] = cookie_flags
-            return 200, sec_headers, {"access_token": token, "token_type": "Bearer", "user": user}
+            return 200, sec_headers, self._auth_response(
+                token, str(token_claims["csrf"]), user, self._cookie_only_requested(headers)
+            )
+
+        if method == "GET" and route == "/api/v1/auth/csrf":
+            if origin and not (origin in allowed_origins or is_local_origin):
+                return 403, sec_headers, {"error": "Origin validation failed"}
+            cookie_token = self._request_cookie(headers, "nourai_token")
+            refresh_claims = self.auth.verify_refresh_token(cookie_token)
+            if not refresh_claims:
+                return 401, sec_headers, {"error": "session cannot be refreshed"}
+            current_user = self.users.get_user_by_id(str(refresh_claims.get("sub", "")))
+            if not current_user:
+                return 401, sec_headers, {"error": "session cannot be refreshed"}
+            if "pwd" in refresh_claims and int(refresh_claims.get("pwd", -1)) != int(float(current_user.get("password_changed_at", 0)) * 1000):
+                return 401, sec_headers, {"error": "session cannot be refreshed"}
+            return 200, sec_headers, {"csrf_token": str(refresh_claims.get("csrf", "")), "token_type": "Cookie"}
+
+        if method == "POST" and route == "/api/v1/auth/refresh":
+            cookie_token = self._request_cookie(headers, "nourai_token")
+            if cookie_token:
+                referer = (headers.get("Referer") or headers.get("referer") or "").strip()
+                parsed_referer = urlparse(referer) if referer else None
+                referer_origin = (
+                    f"{parsed_referer.scheme}://{parsed_referer.netloc}"
+                    if parsed_referer and parsed_referer.scheme and parsed_referer.netloc
+                    and not parsed_referer.username and not parsed_referer.password else ""
+                )
+                csrf_origin = origin or referer_origin
+                if not csrf_origin or not (csrf_origin in allowed_origins or is_local_origin or referer_origin in allowed_origins):
+                    return 403, sec_headers, {"error": "CSRF origin validation failed"}
+                if origin and referer_origin and origin != referer_origin:
+                    return 403, sec_headers, {"error": "CSRF Origin and Referer do not match"}
+                refresh_claims = self.auth.verify_refresh_token(cookie_token)
+                csrf_value = headers.get("X-CSRF-Token") or headers.get("x-csrf-token")
+                if not refresh_claims or not self.auth.verify_csrf(refresh_claims, csrf_value):
+                    return 401, sec_headers, {"error": "session cannot be refreshed"}
+                local_user = self.users.get_user_by_id(str(refresh_claims.get("sub", "")))
+                if not local_user:
+                    return 401, sec_headers, {"error": "session cannot be refreshed"}
+                if "pwd" in refresh_claims and int(refresh_claims.get("pwd", -1)) != int(float(local_user.get("password_changed_at", 0)) * 1000):
+                    return 401, sec_headers, {"error": "session cannot be refreshed"}
+                self.auth.revoke(refresh_claims)
+                token, new_claims = self.auth.issue_token_and_claims(local_user)
+                request_https = origin.startswith("https://") or (headers.get("X-Forwarded-Proto", "") or headers.get("x-forwarded-proto", "")).lower() == "https"
+                sec_headers["Set-Cookie"] = self._auth_cookie(token, request_https)
+                return 200, sec_headers, self._auth_response(
+                    token, str(new_claims.get("csrf", "")), local_user, self._cookie_only_requested(headers)
+                )
 
         # Protected routes require Bearer authentication
+        auth_header_value = (headers.get("Authorization") or headers.get("authorization") or "").strip()
+        cookie_header_value = headers.get("Cookie") or headers.get("cookie") or ""
+        cookie_auth = not auth_header_value and any(
+            part.strip().startswith("nourai_token=") for part in cookie_header_value.split(";")
+        )
+        if cookie_auth and method not in ("GET", "HEAD", "OPTIONS"):
+            referer = (headers.get("Referer") or headers.get("referer") or "").strip()
+            referer_parsed = urlparse(referer) if referer else None
+            referer_origin = (
+                f"{referer_parsed.scheme}://{referer_parsed.netloc}"
+                if referer_parsed and referer_parsed.scheme and referer_parsed.netloc
+                and not referer_parsed.username and not referer_parsed.password else ""
+            )
+            csrf_origin = origin or referer_origin
+            ref_local = bool(
+                referer_parsed and referer_parsed.scheme == "http"
+                and referer_parsed.hostname in ("127.0.0.1", "localhost")
+                and not referer_parsed.username and not referer_parsed.password
+            )
+            if not csrf_origin or not (csrf_origin in allowed_origins or is_local_origin or ref_local):
+                return 403, sec_headers, {"error": "CSRF origin validation failed"}
+            if origin and referer_origin and origin != referer_origin:
+                return 403, sec_headers, {"error": "CSRF Origin and Referer do not match"}
         claims = self._authenticate(headers)
         if not claims:
             return 401, sec_headers, {"error": "authentication required; provide valid Bearer token"}
+        if cookie_auth and method not in ("GET", "HEAD", "OPTIONS"):
+            csrf_value = headers.get("X-CSRF-Token") or headers.get("x-csrf-token")
+            if not self.auth.verify_csrf(claims, csrf_value):
+                return 403, sec_headers, {"error": "CSRF token validation failed"}
+
+        local_user = self.users.get_user_by_id(str(claims.get("sub", "")))
+        if local_user:
+            if "pwd" in claims and int(claims.get("pwd", -1)) != int(float(local_user.get("password_changed_at", 0)) * 1000):
+                return 401, sec_headers, {"error": "session expired; authenticate again"}
+            claims = {**claims, "username": local_user["username"], "role": local_user["role"]}
 
         rate_key = str(claims["sub"])
         allowed, remaining = self.rate_limiter.allow(rate_key)
         sec_headers["X-RateLimit-Remaining"] = str(remaining)
         if not allowed:
             return 429, sec_headers, {"error": "rate limit exceeded; please retry later"}
+
+        if method == "POST" and route == "/api/v1/auth/logout":
+            self.auth.revoke(claims)
+            is_https = (headers.get("X-Forwarded-Proto") or headers.get("x-forwarded-proto") or "").lower() == "https" or origin.startswith("https://")
+            production = bool(os.environ.get("RENDER") or os.environ.get("NOURAI_ENV", "").lower() == "production")
+            secure = is_https or production
+            clear_cookie = f"nourai_token=; Path=/; HttpOnly; SameSite={'None' if secure else 'Lax'}; Max-Age=0"
+            if secure:
+                clear_cookie += "; Secure"
+            sec_headers["Set-Cookie"] = clear_cookie
+            return 200, sec_headers, {"status": "logged_out"}
+
+        if method == "POST" and route == "/api/v1/auth/password/change":
+            username = str(claims.get("username", ""))
+            verified_user = self.users.verify_credentials(username, str(body.get("current_password", "")))
+            if not verified_user or str(verified_user.get("user_id")) != str(claims.get("sub")):
+                return 403, sec_headers, {"error": "current password is incorrect"}
+            try:
+                changed = self.users.change_password(str(claims["sub"]), str(body.get("new_password", "")))
+            except ValueError as exc:
+                return 400, sec_headers, {"error": str(exc)}
+            if not changed:
+                return 409, sec_headers, {"error": "password could not be changed"}
+            production = bool(os.environ.get("RENDER") or os.environ.get("NOURAI_ENV", "").lower() == "production")
+            secure = production or (headers.get("X-Forwarded-Proto", "") or headers.get("x-forwarded-proto", "")).lower() == "https" or origin.startswith("https://")
+            sec_headers["Set-Cookie"] = f"nourai_token=; Path=/; HttpOnly; SameSite={'None' if secure else 'Lax'}; Max-Age=0" + ("; Secure" if secure else "")
+            return 200, sec_headers, {"status": "password_updated", "reauthentication_required": True}
+
+        if method == "POST" and route == "/api/v1/auth/refresh":
+            local_user = self.users.get_user_by_id(str(claims.get("sub", "")))
+            if not local_user:
+                return 401, sec_headers, {"error": "session cannot be refreshed"}
+            self.auth.revoke(claims)
+            token, token_claims = self.auth.issue_token_and_claims(local_user)
+            is_https = (headers.get("X-Forwarded-Proto") or headers.get("x-forwarded-proto") or "").lower() == "https" or origin.startswith("https://")
+            sec_headers["Set-Cookie"] = self._auth_cookie(token, is_https)
+            return 200, sec_headers, self._auth_response(
+                token,
+                str(token_claims["csrf"]),
+                {"user_id": local_user["user_id"], "username": local_user["username"], "role": local_user["role"]},
+                self._cookie_only_requested(headers),
+            )
 
         if method == "DELETE" and route == "/api/v1/users/me":
             deleted_sessions = self.sessions.delete_all_user_sessions(claims["sub"])
@@ -977,7 +1503,7 @@ class NourAIBackend:
                             raw_bytes = base64.b64decode(b64_content, validate=True)
                         except (binascii.Error, ValueError) as exc:
                             return 400, sec_headers, {"error": f"invalid base64 content: {exc}"}
-                        raw_content = extract_text_from_binary_upload(fname, raw_bytes)
+                        raw_content = extract_text_in_worker(fname, raw_bytes)
                     doc_meta = self.rag.ingest_document(
                         claims["sub"],
                         fname,
@@ -986,6 +1512,8 @@ class NourAIBackend:
                     return 201, sec_headers, {"document": doc_meta}
                 except ValueError as exc:
                     return 400, sec_headers, {"error": str(exc)}
+                except DocumentWorkerError:
+                    return 503, sec_headers, {"error": "document processing is temporarily unavailable"}
 
         if route.startswith("/api/v1/documents/") and method == "DELETE":
             doc_id = route[len("/api/v1/documents/") :].strip("/")
@@ -1076,6 +1604,188 @@ class NourAIBackend:
                     return 201, sec_headers, {"status": "created", "user": user}
                 except ValueError as exc:
                     return 400, sec_headers, {"error": str(exc)}
+
+        # --- V4 Platform Authenticated & Admin Routes (Phases 2-9) ---
+        if route.startswith("/api/v4/"):
+            uid = str(claims["sub"])
+            role = str(claims.get("role", "user"))
+
+            if route == "/api/v4/auth/email/request-verification" and method == "POST":
+                try:
+                    resp_obj, _ = self.v4.request_email_verification(uid, str(body.get("email", "")))
+                    return 200, sec_headers, resp_obj
+                except ValueError as exc:
+                    return 400, sec_headers, {"error": str(exc)}
+                except Exception:
+                    return 503, sec_headers, {"error": "email delivery is temporarily unavailable"}
+
+            if route == "/api/v4/auth/email/test-delivery" and method == "POST":
+                test_ok, test_rem = self.email_code_rate_limiter.allow(f"email_delivery_test:{uid}")
+                sec_headers["X-RateLimit-Remaining"] = str(test_rem)
+                if not test_ok:
+                    return 429, sec_headers, {"error": "email delivery test is rate limited"}
+                try:
+                    return 200, sec_headers, self.v4.send_email_delivery_test(uid)
+                except ValueError as exc:
+                    return 400, sec_headers, {"error": str(exc)}
+                except Exception:
+                    return 503, sec_headers, {"error": "email delivery test failed"}
+
+            if route == "/api/v4/admin/email/check-smtp" and method == "POST":
+                if role != "admin":
+                    return 403, sec_headers, {"error": "forbidden; admin role required"}
+                check_ok, check_rem = self.admin_rate_limiter.allow(f"smtp_check:{uid}:{client_ip}")
+                sec_headers["X-RateLimit-Remaining"] = str(check_rem)
+                if not check_ok:
+                    return 429, sec_headers, {"error": "SMTP checks are rate limited"}
+                try:
+                    V4PlatformService.check_smtp_connection()
+                    return 200, sec_headers, {"status": "smtp_connection_verified"}
+                except Exception:
+                    return 503, sec_headers, {"error": "SMTP connection check failed"}
+
+            if route == "/api/v4/auth/email/verify" and method == "POST":
+                verify_ok, verify_rem = self.email_code_rate_limiter.allow(f"email_verify:{uid}")
+                sec_headers["X-RateLimit-Remaining"] = str(verify_rem)
+                if not verify_ok:
+                    return 429, sec_headers, {"error": "verification attempts temporarily limited"}
+                try:
+                    res = self.v4.verify_email(uid, str(body.get("code", "")))
+                    return 200, sec_headers, res
+                except ValueError as exc:
+                    return 400, sec_headers, {"error": str(exc)}
+
+            if route == "/api/v4/profile":
+                if method == "GET":
+                    return 200, sec_headers, self.v4.get_profile(uid, quota_mgr=self.gateway.quota, sessions_mgr=self.sessions)
+                if method == "PATCH":
+                    try:
+                        updated = self.v4.update_profile(uid, body, quota_mgr=self.gateway.quota, sessions_mgr=self.sessions)
+                        return 200, sec_headers, updated
+                    except ValueError as exc:
+                        return 400, sec_headers, {"error": str(exc)}
+
+            if route == "/api/v4/code/analyze" and method == "POST":
+                try:
+                    out = self.v4.analyze_code(
+                        str(body.get("code", "")),
+                        language=str(body.get("language", "python")),
+                        filename=str(body.get("filename", "main.py")),
+                    )
+                    return 200, sec_headers, out
+                except ValueError as exc:
+                    return 400, sec_headers, {"error": str(exc)}
+
+            if route == "/api/v4/builder/projects":
+                if method == "GET":
+                    return 200, sec_headers, {"projects": self.v4.list_builder_projects(uid)}
+                if method == "POST":
+                    try:
+                        proj = self.v4.create_builder_project(
+                            uid,
+                            str(body.get("name", "")),
+                            str(body.get("description", "")),
+                            files=body.get("files") if isinstance(body.get("files"), dict) else None,
+                        )
+                        return 201, sec_headers, {"project": proj}
+                    except ValueError as exc:
+                        return 400, sec_headers, {"error": str(exc)}
+
+            if route.startswith("/api/v4/builder/projects/"):
+                tail = route[len("/api/v4/builder/projects/") :].strip("/")
+                if tail.endswith("/export") and method == "GET":
+                    pid = tail[: -len("/export")].strip("/")
+                    try:
+                        return 200, sec_headers, self.v4.export_builder_project(uid, pid)
+                    except KeyError:
+                        return 404, sec_headers, {"error": "project not found"}
+                if tail.endswith("/deploy-plan") and method == "POST":
+                    pid = tail[: -len("/deploy-plan")].strip("/")
+                    try:
+                        return 200, sec_headers, self.v4.create_deploy_plan(uid, pid, confirmed=bool(body.get("confirmed", False)))
+                    except KeyError:
+                        return 404, sec_headers, {"error": "project not found"}
+                    except ValueError as exc:
+                        return 400, sec_headers, {"error": str(exc)}
+                if method == "GET":
+                    proj = self.v4.get_builder_project(uid, tail)
+                    if not proj:
+                        return 404, sec_headers, {"error": "project not found"}
+                    return 200, sec_headers, {"project": proj}
+                if method == "PATCH":
+                    try:
+                        proj = self.v4.update_builder_project(
+                            uid,
+                            tail,
+                            files_patch=body.get("files") if isinstance(body.get("files"), dict) else {},
+                            instruction=str(body.get("instruction", "")),
+                        )
+                        return 200, sec_headers, {"project": proj}
+                    except KeyError:
+                        return 404, sec_headers, {"error": "project not found"}
+                    except ValueError as exc:
+                        return 400, sec_headers, {"error": str(exc)}
+
+            if route == "/api/v4/research/analyze" and method == "POST":
+                try:
+                    out = self.v4.analyze_research_document(
+                        query=str(body.get("query", "")),
+                        filename=str(body.get("filename", "")),
+                        content_text=str(body.get("content", "")),
+                        raw_bytes_b64=str(body.get("file_base64", "")),
+                        external_snippets=body.get("external_snippets") if isinstance(body.get("external_snippets"), list) else None,
+                    )
+                    return 200, sec_headers, out
+                except ValueError as exc:
+                    return 400, sec_headers, {"error": str(exc)}
+                except DocumentWorkerError:
+                    return 503, sec_headers, {"error": "document processing is temporarily unavailable"}
+
+            if route == "/api/v4/billing/subscription":
+                if method == "GET":
+                    return 200, sec_headers, self.v4.get_subscription(uid, quota_mgr=self.gateway.quota)
+                if method == "POST":
+                    try:
+                        sub = self.v4.change_subscription(
+                            uid,
+                            str(body.get("plan_id", "")),
+                            confirmed=bool(body.get("confirmed", False)),
+                            quota_mgr=self.gateway.quota,
+                        )
+                        return 200, sec_headers, sub
+                    except ValueError as exc:
+                        return 400, sec_headers, {"error": str(exc)}
+
+            if route == "/api/v4/billing/history" and method == "GET":
+                return 200, sec_headers, {"invoices": self.v4.list_billing_history(uid)}
+
+            if route.startswith("/api/v4/admin/"):
+                if role != "admin":
+                    self.v4.log_security_event(uid, "unauthorized_admin_access_attempt", "high", f"route={route}")
+                    return 403, sec_headers, {"error": "forbidden; admin role required"}
+                adm_allowed, adm_rem = self.admin_rate_limiter.allow(f"admin_v4:{uid}")
+                sec_headers["X-RateLimit-Remaining"] = str(adm_rem)
+                if not adm_allowed:
+                    return 429, sec_headers, {"error": "admin rate limit exceeded; please retry later"}
+                if route == "/api/v4/admin/overview" and method == "GET":
+                    return 200, sec_headers, self.v4.get_admin_overview(
+                        users_mgr=self.users,
+                        sessions_mgr=self.sessions,
+                        gateway=self.gateway,
+                    )
+                if route == "/api/v4/admin/security-events" and method == "GET":
+                    return 200, sec_headers, {"events": self.v4.list_security_events(limit=50)}
+                if route.startswith("/api/v4/admin/users/") and route.endswith("/role") and method == "PATCH":
+                    target_uid = route[len("/api/v4/admin/users/") : -len("/role")].strip("/")
+                    try:
+                        updated_u = self.v4.admin_update_user_role(self.users, uid, target_uid, str(body.get("role", "")))
+                        return 200, sec_headers, {"user": updated_u}
+                    except KeyError:
+                        return 404, sec_headers, {"error": "user not found"}
+                    except ValueError as exc:
+                        return 400, sec_headers, {"error": str(exc)}
+
+            return 404, sec_headers, {"error": f"route not found: {method} {route}"}
 
         if method == "GET" and route == "/api/v1/gateway/status":
             return 200, sec_headers, {

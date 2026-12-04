@@ -4,68 +4,15 @@ from __future__ import annotations
 import base64
 from contextlib import closing
 import hashlib
-import io
 import re
 import sqlite3
 import threading
 import time
 from pathlib import Path
 from typing import Any
-import xml.etree.ElementTree as ET
-import zipfile
-import zlib
 
+from nourai.document_parser import MAX_UPLOAD_BYTES, extract_text_from_binary_upload
 from nourai.orchestrator import contains_sensitive_secret, redact_secrets, sanitize_untrusted_text
-
-
-MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-MAX_DOCX_XML_BYTES = 10 * 1024 * 1024
-
-
-def extract_text_from_binary_upload(filename: str, raw_bytes: bytes) -> str:
-    """Extract plain text from .docx, .pdf, or UTF-8 text files using only Python's standard library ($0, 0 extra packages)."""
-    if len(raw_bytes) > MAX_UPLOAD_BYTES:
-        raise ValueError(f"uploaded file exceeds maximum allowed size ({MAX_UPLOAD_BYTES} bytes)")
-    ext = Path(filename or "").suffix.lower()
-    if ext == ".docx":
-        try:
-            with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
-                info = zf.getinfo("word/document.xml")
-                if info.file_size > MAX_DOCX_XML_BYTES:
-                    raise ValueError("decompressed .docx content exceeds safety limit")
-                xml_bytes = zf.read("word/document.xml")
-                if len(xml_bytes) > MAX_DOCX_XML_BYTES:
-                    raise ValueError("decompressed .docx content exceeds safety limit")
-            root = ET.fromstring(xml_bytes)
-            texts = [el.text for el in root.iter() if el.tag.endswith("}t") and el.text]
-            return " ".join(texts).strip()
-        except Exception as exc:
-            raise ValueError(f"failed to parse .docx file: {exc}") from exc
-
-    if ext == ".pdf":
-        extracted_parts: list[str] = []
-        # Decompress any FlateDecode streams and extract parenthesized text strings
-        for m in re.finditer(rb"stream[\r\n]+([\s\S]*?)[\r\n]+endstream", raw_bytes):
-            stream_data = m.group(1)
-            for candidate in (stream_data,):
-                try:
-                    decomp = zlib.decompress(candidate)
-                except Exception:
-                    decomp = candidate
-                for txt_m in re.finditer(rb"\(([^()\\]{2,250})\)", decomp):
-                    piece = txt_m.group(1).decode("utf-8", errors="ignore").strip()
-                    if piece and any(c.isalnum() for c in piece):
-                        extracted_parts.append(piece)
-        if not extracted_parts:
-            for txt_m in re.finditer(rb"\(([^()\\]{3,250})\)", raw_bytes):
-                piece = txt_m.group(1).decode("utf-8", errors="ignore").strip()
-                if piece and any(c.isalnum() for c in piece):
-                    extracted_parts.append(piece)
-        result = " ".join(extracted_parts).strip()
-        return result or raw_bytes.decode("utf-8", errors="ignore").strip()
-
-    return raw_bytes.decode("utf-8", errors="replace").strip()
-
 
 MEMORY_PATTERNS_AR = [
     (r"(?:اسمي|أنا اسمي|ادعى|أدعى)\s+([^\n.,،!؟]{2,35})", "اسم المستخدم: {0}"),
@@ -251,6 +198,10 @@ class LocalDocumentRAGStore:
 
     def ingest_document(self, user_id: str, filename: str, content: str) -> dict[str, Any]:
         clean_name = Path(filename or "document.txt").name
+        if len(clean_name) > 128 or Path(clean_name).suffix.lower() not in {".docx", ".pdf", ".txt", ".md", ".csv", ".json", ".py", ".js", ".html", ".log"}:
+            raise ValueError("unsupported document filename or type")
+        if len((content or "").encode("utf-8")) > MAX_UPLOAD_BYTES:
+            raise ValueError(f"uploaded file exceeds maximum allowed size ({MAX_UPLOAD_BYTES} bytes)")
         clean_text = redact_secrets(sanitize_untrusted_text((content or "").strip()))
         if not clean_text:
             raise ValueError("document content cannot be empty")

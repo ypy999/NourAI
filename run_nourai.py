@@ -13,7 +13,7 @@ os.chdir(ROOT)
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from api.backend import NourAIBackend
+from api.backend import NourAIBackend, production_secret_is_weak
 from deployment.production import ProductionDatabase, SystemMonitor, start_live_http_server
 from inference.engine import GenerationConfig, InferenceEngine
 from nourai.capabilities import NourAICapabilityEngine
@@ -112,11 +112,19 @@ def main() -> None:
             print(f"\nNourAI [{res['response_source']} | {res['language']}] >\n{res['reply']}")
         return
 
-    db = ProductionDatabase()
     env_secret = os.environ.get("NOURAI_SECRET_KEY", "").strip()
+    production_mode = bool(os.environ.get("RENDER") or os.environ.get("NOURAI_ENV", "").lower() == "production")
+    database_path = os.environ.get("NOURAI_DATABASE_PATH", "").strip()
+    if production_mode and (not database_path or not Path(database_path).is_absolute()):
+        raise RuntimeError("Production startup requires NOURAI_DATABASE_PATH to point at a durable mounted database path")
+    db = ProductionDatabase(database_path or "data/production/nourai_production.sqlite3")
+    if production_mode and production_secret_is_weak(env_secret):
+        raise RuntimeError("Production startup requires a non-default NOURAI_SECRET_KEY of at least 32 bytes")
     if env_secret:
         persisted_secret = env_secret
     else:
+        if production_mode:
+            raise RuntimeError("Production startup requires NOURAI_SECRET_KEY")
         secret_file = db.db_path.parent / ".jwt_secret"
         if not secret_file.is_file():
             import secrets as _sec

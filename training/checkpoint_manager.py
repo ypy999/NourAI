@@ -36,7 +36,29 @@ class CheckpointManager:
             shutil.copy2(destination, self.archive / f"{destination.stem}-{stamp}.pt")
             versions = sorted(self.archive.glob(f"{destination.stem}-*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
             for stale in versions[self.keep:]:
-                stale.unlink()
+                self._unlink_with_retry(stale)
+
+    @staticmethod
+    def _unlink_with_retry(path, attempts=6):
+        for attempt in range(attempts):
+            try:
+                path.unlink(missing_ok=True)
+                return
+            except PermissionError:
+                if attempt + 1 == attempts:
+                    raise
+                time.sleep(0.025 * (attempt + 1))
+
+    @staticmethod
+    def _replace_with_retry(source, destination, attempts=6):
+        for attempt in range(attempts):
+            try:
+                os.replace(source, destination)
+                return
+            except PermissionError:
+                if attempt + 1 == attempts:
+                    raise
+                time.sleep(0.025 * (attempt + 1))
 
     def _atomic_save(self, payload, destination):
         estimate = max(_tensor_bytes(payload), 1024 * 1024)
@@ -48,10 +70,10 @@ class CheckpointManager:
             with temporary.open("r+b") as stream:
                 os.fsync(stream.fileno())
             self._archive_existing(destination)
-            os.replace(temporary, destination)
+            self._replace_with_retry(temporary, destination)
         finally:
             if temporary.exists():
-                temporary.unlink()
+                self._unlink_with_retry(temporary)
 
     def _payload(self, *, model, optimizer, scheduler, epoch, global_step, config,
                  best_validation_loss=None, trainer_state=None, early_stopping_state=None):

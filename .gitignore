@@ -9,6 +9,7 @@ __pycache__/
 .coverage
 .coverage.*
 htmlcov/
+.test-tmp-*/
 
 # --- Virtual environments -----------------------------------------------------
 .venv/
@@ -27,8 +28,14 @@ wheels/
 # --- Local secrets / environment ---------------------------------------------
 .env
 .env.*
+!.env.example
 *.pem
 *.key
+*.sqlite
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.db
 
 # --- OS / editor noise --------------------------------------------------------
 .DS_Store
@@ -92,3 +99,9 @@ reports/**/migration_map.jsonl
 backups/
 *.bak
 *.orig
+.test-tmp*/
+.firebase/
+reports/**/pytest_*/
+assistant_v2/models/
+assistant_v2/bin/
+assistant_v2/.venv/

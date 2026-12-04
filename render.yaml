@@ -10,12 +10,30 @@ services:
         value: "3.11.9"
       - key: NOURAI_SECRET_KEY
         generateValue: true
+      - key: NOURAI_DATABASE_PATH
+        sync: false
       - key: NOURAI_TRUSTED_PROXIES
         value: "127.0.0.1,10.0.0.0/8,172.16.0.0/12"
       - key: NOURAI_MAX_BODY_BYTES
         value: "2097152"
       - key: FIREBASE_PROJECT_ID
         value: "ypyai-95ca7"
+      - key: NOURAI_SMTP_HOST
+        sync: false
+      - key: NOURAI_SMTP_PORT
+        value: "587"
+      - key: NOURAI_SMTP_USER
+        sync: false
+      - key: NOURAI_SMTP_PASSWORD
+        sync: false
+      - key: NOURAI_EMAIL_FROM
+        sync: false
+      - key: NOURAI_EMAIL_DELIVERY_VERIFIED
+        value: "false"
+      - key: NOURAI_DOCUMENT_TIMEOUT_SECONDS
+        value: "10"
+      - key: NOURAI_DOCUMENT_MEMORY_MB
+        value: "512"
       - key: ALLOW_PAID_PROVIDERS
         value: "false"
       - key: PAID_KILL_SWITCH

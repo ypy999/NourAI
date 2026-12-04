@@ -106,7 +106,7 @@ class RegressionGuard:
         rel_path: str,
         proposed_content: str,
         *,
-        timeout_seconds: float = 5.0,
+        timeout_seconds: float = 15.0,
     ) -> dict[str, Any]:
         """Validate proposed Python file in an isolated temporary directory using `python -m py_compile`
         with `-I` (isolated mode) and a strict timeout — never executes the untrusted code itself."""

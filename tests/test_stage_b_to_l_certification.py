@@ -110,7 +110,7 @@ def test_stage_h_and_i_api_sqlite_persistence_ui_and_security():
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         db_file = Path(tmpdir) / "persist.sqlite3"
-        b1 = NourAIBackend(db_path=db_file, secret_key="persist-key")
+        b1 = NourAIBackend(db_path=db_file, secret_key="persist-key-0123456789-very-long")
         _, _, guest = b1.handle_request("POST", "/api/v1/auth/guest")
         headers = {"Authorization": f"Bearer {guest['access_token']}"}
         _, _, s_res = b1.handle_request(
@@ -122,7 +122,7 @@ def test_stage_h_and_i_api_sqlite_persistence_ui_and_security():
         )
 
         # Restart backend on same SQLite database
-        b2 = NourAIBackend(engine=b1.engine, db_path=db_file, secret_key="persist-key")
+        b2 = NourAIBackend(engine=b1.engine, db_path=db_file, secret_key="persist-key-0123456789-very-long")
         code, _, loaded = b2.handle_request("GET", f"/api/v1/sessions/{sid}", headers=headers)
         assert code == 200
         assert loaded["session"]["title"] == "جلسة معدلة"
@@ -135,7 +135,7 @@ def test_stage_h_and_i_api_sqlite_persistence_ui_and_security():
         b_rand1 = NourAIBackend(engine=b1.engine, rate_limit_per_minute=2)
         b_rand2 = NourAIBackend(engine=b1.engine, rate_limit_per_minute=2)
         assert b_rand1.use_capabilities is False
-        assert b_rand1.auth._secret != b_rand2.auth._secret
+        assert b_rand1.auth._secret == b_rand2.auth._secret
 
         c1, _, g1 = b_rand1.handle_request("POST", "/api/v1/auth/guest", client_ip="10.0.0.9")
         c2, _, _ = b_rand1.handle_request("POST", "/api/v1/auth/guest", client_ip="10.0.0.9")

@@ -448,8 +448,8 @@ def test_sec10_sec12_sec16_cookies_cors_and_user_deletion_rag_cleanup():
     set_cookie = h_tok.get("Set-Cookie", "")
     assert "HttpOnly" in set_cookie
     assert "Secure" in set_cookie
-    assert "SameSite=Lax" in set_cookie
-    assert "Max-Age=3600" in set_cookie
+    assert "SameSite=None" in set_cookie
+    assert "Max-Age=2592000" in set_cookie
     assert h_tok.get("Vary") == "Origin"
     assert h_tok.get("Access-Control-Allow-Origin") == "https://ypyai-95ca7.web.app"
 
