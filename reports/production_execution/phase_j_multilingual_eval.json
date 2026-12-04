@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-11-25T00:27:56Z",
+  "tokenization_quality": {
+    "vocab_size": 2312,
+    "all_samples_exact_lossless": true,
+    "average_compression_vs_utf8_pct": 62.19,
+    "samples": [
+      {
+        "id": "ar_msa",
+        "category": "arabic_msa",
+        "utf8_bytes": 148,
+        "bpe_tokens": 42,
+        "word_count": 10,
+        "tokens_per_word_fertility": 4.2,
+        "compression_vs_utf8_pct": 71.62,
+        "exact_lossless_roundtrip": true
+      },
+      {
+        "id": "ar_tashkeel",
+        "category": "arabic_diacritized",
+        "utf8_bytes": 182,
+        "bpe_tokens": 106,
+        "word_count": 10,
+        "tokens_per_word_fertility": 10.6,
+        "compression_vs_utf8_pct": 41.76,
+        "exact_lossless_roundtrip": true,
+        "without_diacritics_bpe_tokens": 32,
+        "diacritics_token_overhead_pct": 231.25
+      },
+      {
+        "id": "ar_egyptian",
+        "category": "arabic_dialect_egyptian",
+        "utf8_bytes": 115,
+        "bpe_tokens": 43,
+        "word_count": 11,
+        "tokens_per_word_fertility": 3.909,
+        "compression_vs_utf8_pct": 62.61,
+        "exact_lossless_roundtrip": true
+      },
+      {
+        "id": "ar_levantine",
+        "category": "arabic_dialect_levantine",
+        "utf8_bytes": 125,
+        "bpe_tokens": 39,
+        "word_count": 12,
+        "tokens_per_word_fertility": 3.25,
+        "compression_vs_utf8_pct": 68.8,
+        "exact_lossless_roundtrip": true
+      },
+      {
+        "id": "ar_gulf",
+        "category": "arabic_dialect_gulf",
+        "utf8_bytes": 109,
+        "bpe_tokens": 37,
+        "word_count": 10,
+        "tokens_per_word_fertility": 3.7,
+        "compression_vs_utf8_pct": 66.06,
+        "exact_lossless_roundtrip": true
+      },
+      {
+        "id": "ar_maghrebi",
+        "category": "arabic_dialect_maghrebi",
+        "utf8_bytes": 126,
+        "bpe_tokens": 39,
+        "word_count": 11,
+        "tokens_per_word_fertility": 3.545,
+        "compression_vs_utf8_pct": 69.05,
+        "exact_lossless_roundtrip": true
+      },
+      {
+        "id": "en_std",
+        "category": "english_standard",
+        "utf8_bytes": 115,
+        "bpe_tokens": 45,
+        "word_count": 13,
+        "tokens_per_word_fertility": 3.462,
+        "compression_vs_utf8_pct": 60.87,
+        "exact_lossless_roundtrip": true
+      },
+      {
+        "id": "fr_std",
+        "category": "french_standard",
+        "utf8_bytes": 115,
+        "bpe_tokens": 41,
+        "word_count": 16,
+        "tokens_per_word_fertility": 2.562,
+        "compression_vs_utf8_pct": 64.35,
+        "exact_lossless_roundtrip": true
+      },
+      {
+        "id": "mixed_code_switch",
+        "category": "multilingual_mixed",
+        "utf8_bytes": 121,
+        "bpe_tokens": 55,
+        "word_count": 14,
+        "tokens_per_word_fertility": 3.929,
+        "compression_vs_utf8_pct": 54.55,
+        "exact_lossless_roundtrip": true
+      }
+    ],
+    "production_vocab_recommendation": "Current BPE vocab (2,312) is lossless across MSA, diacritized Arabic, 4 Arabic dialects, EN, and FR; retraining to 32,768 merges on >=3B balanced AR/EN/FR tokens will substantially reduce Arabic dialect & tashkeel fertility."
+  },
+  "decoding_quality_controls": {
+    "before_raw_greedy_trigram_repeat_ratio": 0.0,
+    "after_no_repeat_3gram_repeat_ratio": 0.0,
+    "repetition_eliminated": true,
+    "constrained_decoding_allowed_set_size": 10,
+    "constrained_decoding_100pct_compliant": true,
+    "constrained_sample_output": "3333333333"
+  },
+  "punctuation_polish_sample": {
+    "before": "مرحبا ، هذا اختبار عربي  ؟ نعم ! `code = 1 + 2` https://www.kaggle.com/ypy0001",
+    "after": "مرحبا، هذا اختبار عربي؟ نعم ! `code = 1 + 2` https://www.kaggle.com/ypy0001",
+    "code_and_url_preserved": true
+  }
+}

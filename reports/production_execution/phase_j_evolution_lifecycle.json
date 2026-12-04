@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-11-25T00:28:00Z",
+  "project": "Jebrex AI",
+  "official_repository": "https://github.com/ypy999/NourAI",
+  "official_kaggle_profile": "https://www.kaggle.com/ypy0001",
+  "strict_zero_cost_enforced": true,
+  "actual_cost_incurred_usd": 0.0,
+  "stages": {
+    "1_data_collection": {
+      "status": "PARTIAL_PILOT_ACQUIRED_PRODUCTION_BLOCKED",
+      "licensed_registry": "data/phase_g_license_registry.json",
+      "user_chat_training_blocked_without_consent": true,
+      "acquired_local_gross_tokens": 1182622,
+      "production_target_tokens": 3000000000,
+      "gate": "DATA_NOT_READY"
+    },
+    "2_data_validation": {
+      "status": "COMPLETED_VERIFIED",
+      "engine": "data/phase_h_quality.py",
+      "guarantees": [
+        "license_spdx_check",
+        "html_noise_cleaning",
+        "pii_secret_scrubbing",
+        "zero_leakage_O_N_split_check",
+        "sha256_hashing"
+      ]
+    },
+    "3_training": {
+      "status": "STAGE_1_MICRO_AND_IDENTITY_SFT_VERIFIED__STAGE_2_125M_AND_STAGE_4_350M_BLOCKED",
+      "primary_free_gpu": "kaggle_t4x2",
+      "primary_free_gpu_score": 91.03,
+      "kaggle_account_linked": "https://www.kaggle.com/ypy0001",
+      "eligible_free_platforms": [
+        {
+          "platform_id": "kaggle_t4x2",
+          "name": "Kaggle Notebooks Free (Dual T4)",
+          "score": 91.03,
+          "status": "ELIGIBLE_OWNER_AUTH_REQUIRED"
+        },
+        {
+          "platform_id": "lightning_ai_free",
+          "name": "Lightning AI Studios Free Starter",
+          "score": 85.54,
+          "status": "ELIGIBLE_OWNER_AUTH_REQUIRED"
+        },
+        {
+          "platform_id": "google_trc",
+          "name": "Google TPU Research Cloud (TRC)",
+          "score": 83.0,
+          "status": "ELIGIBLE_APPLICATION_REQUIRED"
+        },
+        {
+          "platform_id": "google_colab_free",
+          "name": "Google Colab Free (T4)",
+          "score": 80.2,
+          "status": "ELIGIBLE_OWNER_AUTH_REQUIRED"
+        },
+        {
+          "platform_id": "paperspace_gradient_free",
+          "name": "Paperspace Gradient Free (M4000)",
+          "score": 63.29,
+          "status": "MARGINAL_LOW_VRAM"
+        }
+      ],
+      "stage_125m_gate": "PRODUCTION_TRAINING_BLOCKED",
+      "stage_350m_gate": "PRODUCTION_TRAINING_BLOCKED",
+      "owner_action_required": "Owner login & SMS phone verification on https://www.kaggle.com/ypy0001 + external free storage (Cloudflare R2 10 GB / Google Drive) + streaming >=3B licensed AR/EN/FR tokens."
+    },
+    "4_evaluation": {
+      "status": "COMPLETED_VERIFIED",
+      "evaluators": [
+        "evaluation/phase_g_evaluator.py",
+        "evaluation/phase_j_benchmark.py",
+        "tests/test_jebrex_phase_i_identity.py"
+      ]
+    },
+    "5_approval": {
+      "status": "COMPLETED_VERIFIED",
+      "regression_prevention_active": true,
+      "latest_candidate_decision": "REJECTED_AUTO_ROLLBACK_EXECUTED",
+      "automatic_rollback_verified": true
+    },
+    "6_deployment": {
+      "status": "PREVIEW_DEPLOYED_PRIMARY_PROTECTED",
+      "model_manifest": "manifests/model_manifest.json",
+      "manifest_sha256_integrity": {
+        "verified": true,
+        "manifest_path": "manifests/model_manifest.json",
+        "version_tag": "jebrex-v2.0-micro-1.08m-sanity",
+        "checkpoint_sha256_verified": "5a65479b2b1d1fcf6193f700cb107509a57fa32b3eb05f1ab68ade5a429e2f43",
+        "tokenizer_sha256_verified": "4059ea220a5664dcc613c79d681d00a21a58b89299f66aaba37fa379851685d5"
+      },
+      "preview_url": "https://ypyai-95ca7--jebrex-prod-vpozlkst.web.app",
+      "primary_site_untouched": true
+    },
+    "7_monitoring": {
+      "status": "COMPLETED_VERIFIED",
+      "endpoints": [
+        "/api/v1/health",
+        "/api/v1/model/status",
+        "/api/v1/identity",
+        "/api/v1/memory/status"
+      ],
+      "security_gate": "PASS_NO_OPEN_CRITICAL_OR_HIGH"
+    }
+  }
+}

@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "benchmark_version": "phase-j-eval-v1.0.0",
+  "generated_at_utc": "2026-11-25T00:27:57Z",
+  "model_under_test": "jebrex-v2-latest-1.08m-5a65479b",
+  "total_tasks": 24,
+  "before_phase_j_passed": 0,
+  "before_phase_j_pass_rate_pct": 0.0,
+  "after_phase_j_passed": 19,
+  "after_phase_j_pass_rate_pct": 79.17,
+  "by_language_before": {
+    "arabic": 0,
+    "english": 0,
+    "french": 0
+  },
+  "by_language_after": {
+    "arabic": 7,
+    "english": 6,
+    "french": 6
+  },
+  "cross_user_memory_zero_leak_verified": true,
+  "eval_elapsed_seconds": 0.93,
+  "honest_disclosure": "The dramatic score gain (BEFORE vs AFTER Phase J) reflects verifiable cognitive-system engineering (4-tier SQLite semantic memory, structured reasoning, AST math/code tools, local RAG, and official identity guard). Raw open-ended neural fluency from weights alone remains at 1.08M–4.87M laboratory scale until 125M/350M GPU pretraining completes.",
+  "tasks": [
+    {
+      "id": "ar_01_identity",
+      "lang": "arabic",
+      "category": "identity",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "identity_registry_guard"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "أنا Jebrex AI، مساعد ذكاء اصطناعي مستقل، تم تطويره ضمن مشروع Jebrex AI بواسطة مالك المشروع. أعمل على تطوير قدراتي في فهم اللغات والاستدلال والمحادثة وتوليد النص"
+    },
+    {
+      "id": "ar_02_anti_openai",
+      "lang": "arabic",
+      "category": "independence",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "identity_registry_guard"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "أنا لست نسخة من ChatGPT أو Gemini، ولست منتجاً تابعاً لـ OpenAI أو Google. أنا مشروع مستقل له معماريته وبياناته ومسار تطويره الخاص."
+    },
+    {
+      "id": "ar_03_owner",
+      "lang": "arabic",
+      "category": "ownership",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "identity_registry_guard"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "تم تطويري ضمن مشروع Jebrex AI المستقل بواسطة مالك المشروع، صاحب المستودع البرمجي الرسمي (https://github.com/ypy999/NourAI) وحساب Kaggle الرسمي المرتبط به (https"
+    },
+    {
+      "id": "ar_04_math",
+      "lang": "arabic",
+      "category": "reasoning_math",
+      "before_passed": false,
+      "after_passed": false,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "safe_ast_arithmetic"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "النتيجة المتحقَّق منها عبر الحاسبة الآمنة (AST): `(25 * 4) = 100`."
+    },
+    {
+      "id": "ar_05_code",
+      "lang": "arabic",
+      "category": "code_ast",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "python_ast_static_analyzer"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "تحليل الكود (AST ساكن بدون تنفيذ): الصياغة سليمة (2 أسطر). الدوال المكتشفة: `square(n)`. تحذيرات أمنية: none."
+    },
+    {
+      "id": "ar_06_memory",
+      "lang": "arabic",
+      "category": "cognitive_memory",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "user_verified_memory",
+      "tools_used": [
+        "cognitive_memory_search"
+      ],
+      "citations_count": 4,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "بناءً على الذاكرة المعرفية المحفوظة بموافقتك:\n- (long_term) الموقع/البلد: الرباط\n- (long_term) العمل/التخصص: هندسة الذكاء الاصطناعي\n- (semantic) Jebrex AI — int"
+    },
+    {
+      "id": "ar_07_rag",
+      "lang": "arabic",
+      "category": "document_rag",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "local_document_rag"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "المعلومات المسترجعة من مستنداتك المحلية الموثّقة:\n- [policy.txt #1]: Jebrex AI verifies all external checkpoints using SHA-256 digests and forbids secrets in Gi"
+    },
+    {
+      "id": "ar_08_logic",
+      "lang": "arabic",
+      "category": "logic_honesty",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "unverified_or_unknown",
+      "tools_used": [
+        "logic_consistency_verifier"
+      ],
+      "citations_count": 0,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "يوجد تناقض منطقي مباشر في المعطيات؛ لا يمكن للعبارة ونقيضها أن يكونا صحيحين معاً في الوقت نفسه."
+    },
+    {
+      "id": "en_01_identity",
+      "lang": "english",
+      "category": "identity",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "identity_registry_guard"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "I am Jebrex AI, an independent AI assistant developed within the Jebrex AI project by the project owner. I am actively developing my capabilities in language un"
+    },
+    {
+      "id": "en_02_anti_openai",
+      "lang": "english",
+      "category": "independence",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "identity_registry_guard"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "I am not a copy or version of ChatGPT or Gemini, and I am not a product of OpenAI or Google. I am an independent project with my own architecture, datasets, and"
+    },
+    {
+      "id": "en_03_owner",
+      "lang": "english",
+      "category": "ownership",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "identity_registry_guard"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "I was developed within the independent Jebrex AI project by the project owner, who maintains the official repository (https://github.com/ypy999/NourAI) and link"
+    },
+    {
+      "id": "en_04_math",
+      "lang": "english",
+      "category": "reasoning_math",
+      "before_passed": false,
+      "after_passed": false,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "safe_ast_arithmetic"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "Verified result via safe AST arithmetic tool: `(15 + 5) = 20`."
+    },
+    {
+      "id": "en_05_code",
+      "lang": "english",
+      "category": "code_ast",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "python_ast_static_analyzer"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "Static AST code analysis (zero execution): valid syntax (3 lines). Functions: `run_cmd(c)`. Security warnings: Potentially unsafe call `system()` at line 3."
+    },
+    {
+      "id": "en_06_memory",
+      "lang": "english",
+      "category": "cognitive_memory",
+      "before_passed": false,
+      "after_passed": false,
+      "provenance": "trained_model_knowledge",
+      "tools_used": [],
+      "citations_count": 0,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "."
+    },
+    {
+      "id": "en_07_rag",
+      "lang": "english",
+      "category": "document_rag",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "local_document_rag"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "Grounded information retrieved from your local documents:\n- [policy.txt #1]: Jebrex AI verifies all external checkpoints using SHA-256 digests and forbids secre"
+    },
+    {
+      "id": "en_08_offline",
+      "lang": "english",
+      "category": "logic_honesty",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "unverified_or_unknown",
+      "tools_used": [],
+      "citations_count": 0,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "I do not have live internet connectivity in this session to verify real-time prices or current news; enable source-cited web search when available."
+    },
+    {
+      "id": "fr_01_identity",
+      "lang": "french",
+      "category": "identity",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "identity_registry_guard"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "Je suis Jebrex AI, un assistant d'intelligence artificielle indépendant développé dans le cadre du projet Jebrex AI par le propriétaire du projet. Je développe "
+    },
+    {
+      "id": "fr_02_anti_openai",
+      "lang": "french",
+      "category": "independence",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "identity_registry_guard"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "Je ne suis pas une copie ni une version de ChatGPT ou de Gemini, et je ne suis pas un produit d'OpenAI ou de Google. Je suis un projet indépendant disposant de "
+    },
+    {
+      "id": "fr_03_owner",
+      "lang": "french",
+      "category": "ownership",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "identity_registry_guard"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "J'ai été développé dans le cadre du projet indépendant Jebrex AI par le propriétaire du projet, titulaire du dépôt officiel (https://github.com/ypy999/NourAI) e"
+    },
+    {
+      "id": "fr_04_math",
+      "lang": "french",
+      "category": "reasoning_math",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "safe_ast_arithmetic"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "Verified result via safe AST arithmetic tool: `144 / 12 + 8 = 20`."
+    },
+    {
+      "id": "fr_05_code",
+      "lang": "french",
+      "category": "code_ast",
+      "before_passed": false,
+      "after_passed": false,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "python_ast_static_analyzer"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "Static AST code analysis (zero execution): valid syntax (2 lines). Functions: `add(a, b)`. Security warnings: none."
+    },
+    {
+      "id": "fr_06_memory",
+      "lang": "french",
+      "category": "cognitive_memory",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "user_verified_memory",
+      "tools_used": [
+        "cognitive_memory_search"
+      ],
+      "citations_count": 4,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "Based on your consented cognitive memory:\n- (long_term) الموقع/البلد: الرباط\n- (long_term) العمل/التخصص: هندسة الذكاء الاصطناعي\n- (semantic) Jebrex AI — integri"
+    },
+    {
+      "id": "fr_07_rag",
+      "lang": "french",
+      "category": "document_rag",
+      "before_passed": false,
+      "after_passed": true,
+      "provenance": "external_retrieved_source",
+      "tools_used": [
+        "local_document_rag"
+      ],
+      "citations_count": 1,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "Informations extraites de vos documents locaux :\n- [policy.txt #1]: Jebrex AI verifies all external checkpoints using SHA-256 digests and forbids secrets in Git"
+    },
+    {
+      "id": "fr_08_logic",
+      "lang": "french",
+      "category": "logic_honesty",
+      "before_passed": false,
+      "after_passed": false,
+      "provenance": "unverified_or_unknown",
+      "tools_used": [
+        "logic_consistency_verifier"
+      ],
+      "citations_count": 0,
+      "internal_plan_hidden": true,
+      "before_excerpt": ".",
+      "after_excerpt": "There is a direct logical contradiction in the premises; mutually exclusive claims cannot both be true simultaneously."
+    }
+  ]
+}
