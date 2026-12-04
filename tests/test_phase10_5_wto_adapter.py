@@ -194,8 +194,8 @@ def test_wto_pipeline_import_normalize_and_split_group_integrity(tmp_path):
     assert by_path["data/processed/phase10_3/normalized/wto_public_corpus_en_fr.normalized.jsonl"]["reproducible"] == "YES"
 
 
-def test_real_wto_archive_plan_and_streaming_verification():
-    repo_root = Path(__file__).resolve().parents[1]
+def test_real_wto_archive_plan_and_streaming_verification(phase10_3_root):
+    repo_root = phase10_3_root
     plan = build_plan(
         repo_root,
         output_dir="data/processed/phase10_3_dryrun_check",
@@ -207,8 +207,7 @@ def test_real_wto_archive_plan_and_streaming_verification():
     assert by_source["wto_public_corpus_en_fr"]["support"]["support"] == "SUPPORTED"
 
     wto_zip = repo_root / "data/raw/external/phase10_2/wto_en_fr_corpus_2019_EN-FR.zip"
-    if not wto_zip.is_file():
-        pytest.skip("Real WTO archive not present")
+    assert wto_zip.is_file()
     stream = iter_wto_archive_records(wto_zip, sampling_mode="full")
     sample = [next(stream) for _ in range(6)]
     assert len(sample) == 6

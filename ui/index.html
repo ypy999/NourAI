@@ -970,7 +970,7 @@
   </main>
 
   <!-- Popover Settings (Hidden by default) -->
-  <aside class="settings-panel" id="settings-panel" aria-label="Model Settings">
+  <aside class="settings-panel" id="settings-panel" role="dialog" aria-modal="false" aria-label="Model Settings">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <strong id="ui-settings-title" style="font-size:0.88rem;">الإعدادات</strong>
       <button class="icon-btn" onclick="toggleSettings()">✕</button>
@@ -1036,21 +1036,22 @@
           <input type="number" id="max-tokens-input" value="160" min="4" max="256" step="8" />
         </div>
         <div class="control-group">
-          <label for="gemini-key-input">Gemini API Key (اختياري)</label>
-          <input type="password" id="gemini-key-input" placeholder="AIzaSy..." onchange="setCookie('nourai_gemini_key', this.value, 30)" />
+          <label for="gemini-key-input">Gemini API Key (اختياري — يُحفظ في الجلسة الحالية فقط)</label>
+          <input type="password" id="gemini-key-input" placeholder="AIzaSy..." onchange="saveGeminiKeySession(this.value)" />
         </div>
       </div>
     </details>
     <div class="control-group">
       <span>الذاكرة المحفوظة:</span>
       <div id="memories-list" style="font-size:0.75rem;color:var(--text-main);">—</div>
-      <div id="rag-docs-list" style="font-size:0.75rem;color:var(--text-main);"></div>
+      <span style="margin-top:0.3rem;">الملفات المرفقة (RAG):</span>
+      <div id="rag-docs-list" style="font-size:0.75rem;color:var(--text-main);">—</div>
     </div>
     <button class="new-chat-btn" onclick="window.print()" style="justify-content:center;margin-top:0.25rem;">📄 حفظ المحادثة PDF</button>
   </aside>
 
   <!-- Live HTML Preview Modal -->
-  <div id="live-canvas-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:999;justify-content:center;align-items:center;padding:1.5rem;">
+  <div id="live-canvas-modal" role="dialog" aria-modal="true" aria-label="معاينة الكود" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:999;justify-content:center;align-items:center;padding:1.5rem;">
     <div style="background:var(--bg-sidebar);border:1px solid var(--border);border-radius:0.75rem;width:min(860px,95vw);height:min(600px,85vh);display:flex;flex-direction:column;overflow:hidden;">
       <div style="padding:0.6rem 1rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
         <strong>معاينة الكود</strong>
@@ -1152,6 +1153,17 @@
 
     function saveModeCookie() {
       setCookie("nourai_mode", document.getElementById("engine-mode-select").value, 90);
+    }
+
+    function saveGeminiKeySession(val) {
+      const trimmed = (val || "").trim();
+      try {
+        if (trimmed) sessionStorage.setItem("nourai_gemini_key", trimmed);
+        else sessionStorage.removeItem("nourai_gemini_key");
+      } catch (err) {
+        console.warn("SessionStorage unavailable for API key:", err);
+      }
+      setCookie("nourai_gemini_key", "", -1);
     }
 
     function showError(msg) {
@@ -1525,7 +1537,12 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function renderQuizBlock(jsonStr) {
@@ -1748,44 +1765,17 @@
           const lang = (parts[i + 1] || "code").toLowerCase();
           const code = parts[i + 2] || "";
           const encodedCode = encodeURIComponent(code);
-          const outId = "py-out-" + i + "-" + Math.floor(Math.random() * 100000);
           const isPreviewable = lang === "html" || lang === "svg" || code.includes("<html") || code.includes("<style");
-          const isPython = lang === "python" || lang === "py" || code.includes("def ") || code.includes("print(");
           const previewBtn = isPreviewable
             ? `<button class="icon-btn" style="font-size:0.75rem;" onclick="openLiveCanvas(decodeURIComponent('${encodedCode}'))">▶️ معاينة</button>`
-            : (isPython ? `<button class="icon-btn" style="font-size:0.75rem;" onclick="runPythonCode(decodeURIComponent('${encodedCode}'), '${outId}')">▶️ تشغيل</button>` : "");
-          const inlineSvg = lang === "svg" && code.trim().startsWith("<svg") ? `<div style="margin:0.5rem 0;">${code}</div>` : "";
-          html += `${inlineSvg}<pre><div class="code-header"><span>${escapeHtml(lang)}</span><div>${previewBtn}<button class="icon-btn" style="font-size:0.75rem;" onclick="copyAnswer(decodeURIComponent('${encodedCode}'), this)">نسخ</button></div></div><code>${escapeHtml(code)}</code><div id="${outId}" style="display:none;padding:0.5rem 0.8rem;border-top:1px solid var(--border);background:#0d0d0d;color:#86efac;font-family:monospace;font-size:0.8rem;white-space:pre-wrap;"></div></pre>`;
+            : "";
+          const inlineSvg = lang === "svg" && code.trim().startsWith("<svg")
+            ? `<div style="margin:0.5rem 0;"><img src="data:image/svg+xml;charset=utf-8,${encodedCode}" alt="SVG diagram" style="max-width:100%;border-radius:0.75rem;display:block;" /></div>`
+            : "";
+          html += `${inlineSvg}<pre><div class="code-header"><span>${escapeHtml(lang)}</span><div>${previewBtn}<button class="icon-btn" style="font-size:0.75rem;" onclick="copyAnswer(decodeURIComponent('${encodedCode}'), this)">نسخ</button></div></div><code>${escapeHtml(code)}</code></pre>`;
         }
       }
       targetEl.innerHTML = html;
-    }
-
-    async function runPythonCode(codeStr, outputId) {
-      const outEl = document.getElementById(outputId);
-      if (!outEl) return;
-      outEl.style.display = "block";
-      outEl.textContent = "جاري التشغيل...";
-      const token = await ensureAuthenticated();
-      if (!token) return;
-      try {
-        const res = await fetch(API_BASE + "/api/v1/code/run", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-          body: JSON.stringify({ code: codeStr })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          outEl.style.color = "#fca5a5";
-          outEl.textContent = data.error || "خطأ في التشغيل";
-        } else {
-          outEl.style.color = data.exit_code === 0 ? "#86efac" : "#fca5a5";
-          outEl.textContent = (data.stdout || data.stderr || "(تم التنفيذ بنجاح بدون مخرجات نصية)").trim();
-        }
-      } catch (err) {
-        outEl.style.color = "#fca5a5";
-        outEl.textContent = err.message;
-      }
     }
 
     function loadLocalMemories() {
@@ -1978,16 +1968,57 @@ function downloadWebm() {
       }
     };
 
+    function safeEvaluateMath(expr) {
+      const tokens = String(expr || "").match(/\d+(?:\.\d+)?|[+\-*/()%]/g);
+      if (!tokens || tokens.join("") !== String(expr || "").replace(/\s+/g, "")) {
+        return NaN;
+      }
+      let pos = 0;
+      function parseExpr() {
+        let val = parseTerm();
+        while (pos < tokens.length && (tokens[pos] === "+" || tokens[pos] === "-")) {
+          const op = tokens[pos++];
+          const right = parseTerm();
+          val = op === "+" ? val + right : val - right;
+        }
+        return val;
+      }
+      function parseTerm() {
+        let val = parseFactor();
+        while (pos < tokens.length && (tokens[pos] === "*" || tokens[pos] === "/" || tokens[pos] === "%")) {
+          const op = tokens[pos++];
+          const right = parseFactor();
+          if ((op === "/" || op === "%") && right === 0) return NaN;
+          val = op === "*" ? val * right : (op === "/" ? val / right : val % right);
+        }
+        return val;
+      }
+      function parseFactor() {
+        if (tokens[pos] === "(") {
+          pos++;
+          const inner = parseExpr();
+          if (tokens[pos++] !== ")") return NaN;
+          return inner;
+        }
+        if (tokens[pos] === "+" || tokens[pos] === "-") {
+          const sign = tokens[pos++];
+          return sign === "-" ? -parseFactor() : parseFactor();
+        }
+        const num = Number(tokens[pos++]);
+        return Number.isFinite(num) ? num : NaN;
+      }
+      const result = parseExpr();
+      return pos === tokens.length && Number.isFinite(result) ? result : NaN;
+    }
+
     const NourAIToolCalling = {
       tryMath(query) {
         const cleaned = (query || "").replace(/^(احسب|كم يساوي|calculate)\s*/i, "").replace(/[؟?=]/g, "").trim();
         if (/^[0-9+\-*/().%\s]{3,80}$/.test(cleaned) && /[+\-*/%]/.test(cleaned)) {
-          try {
-            const val = Function(`"use strict"; return (${cleaned});`)();
-            if (typeof val === "number" && Number.isFinite(val)) {
-              return `🧮 **نتيجة الحساب (\`${cleaned}\`):** **${val}**`;
-            }
-          } catch (e) {}
+          const val = safeEvaluateMath(cleaned);
+          if (typeof val === "number" && Number.isFinite(val)) {
+            return `🧮 **نتيجة الحساب (\`${cleaned}\`):** **${val}**`;
+          }
         }
         return "";
       }
@@ -1999,7 +2030,7 @@ function downloadWebm() {
         let out = String(answer)
           .replace(/^(System|Assistant|NOURAI_MANDATORY_RULES)\s*:/gim, "")
           .trim();
-        return cleanAnswerFormat(out);
+        return cleanAnswerText(out);
       }
     };
 
@@ -2063,35 +2094,14 @@ function downloadWebm() {
               return gTxt;
             }
           } else if (gRes.status === 401 || gRes.status === 403) {
-            showError("مفتاح Gemini API غير صالح أو مرفوض؛ تم التحويل للمزود الاحتياطي.");
+            showError("مفتاح Gemini API غير صالح أو مرفوض؛ تم التحويل للمحرك المحلي.");
           } else if (gRes.status === 429) {
-            showError("تم بلوغ حد استخدام Gemini API مؤقتاً؛ تم التحويل للمزود الاحتياطي.");
+            showError("تم بلوغ حد استخدام Gemini API مؤقتاً؛ تم التحويل للمحرك المحلي.");
           }
-        } catch (e) {}
-      }
-      try {
-        const msgs = [{ role: "system", content: fullSys }];
-        for (const t of historyTurns) msgs.push({ role: t.role, content: String(t.content || "").slice(0, 500) });
-        msgs.push({ role: "user", content: userPrompt });
-        const cfg = getCloudGenerationConfig();
-        const pRes = await fetchWithTimeout(
-          "https://text.pollinations.ai/openai",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ model: "openai", messages: msgs, temperature: cfg.temperature })
-          },
-          5500
-        );
-        if (pRes.ok) {
-          const pData = await pRes.json();
-          const txt = pData.choices?.[0]?.message?.content?.trim();
-          if (txt) {
-            setActiveProviderBadge("Pollinations AI");
-            return txt;
-          }
+        } catch (err) {
+          console.warn("Gemini API call failed:", err);
         }
-      } catch (e) {}
+      }
       setActiveProviderBadge("احتياطي محلي");
       return "";
     }
@@ -2132,24 +2142,11 @@ function downloadWebm() {
               const gTxt = gData.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
               if (gTxt) return `🖼️ **تحليل الصورة:**\n\n${gTxt}`;
             }
-          } catch (e) {}
-        }
-        try {
-          const pRes = await fetch("https://text.pollinations.ai/openai", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: "openai",
-              messages: [{ role: "user", content: [{ type: "text", text: q || "Describe and analyze this image in Arabic." }, { type: "image_url", image_url: { url: `data:${imgMime || "image/jpeg"};base64,${imgBase64}` } }] }]
-            })
-          });
-          if (pRes.ok) {
-            const pData = await pRes.json();
-            const txt = pData.choices?.[0]?.message?.content?.trim();
-            if (txt) return `🖼️ **تحليل الصورة:**\n\n${txt}`;
+          } catch (err) {
+            console.warn("Gemini vision call failed:", err);
           }
-        } catch (e) {}
-        return "🖼️ تم استلام الصورة بنجاح! للحصول على تحليل بصري فائق الدقة لأي صورة، أضف مفتاح **Gemini API المجاني** في الإعدادات (⚙️).";
+        }
+        return "🖼️ تم استلام الصورة بنجاح (محلياً وبخصوصية تامة)! للحصول على تحليل بصري فائق الدقة، أضف مفتاح **Gemini API** الخاص بك في الإعدادات (⚙️).";
       }
 
       // 2. Text-to-Video Storyboard Generator
@@ -2198,9 +2195,9 @@ function downloadWebm() {
         return "أنا **NourAI**، أستطيع مساعدتك في 10 مهام ذكية سحابياً:\n\n1. **البحث الذكي** في الويب وويكيبيديا مع المصادر.\n2. **توليد الصور** (`ارسم لي...`) و**إنشاء الفيديو المتحرك** (`اصنع فيديو عن...`).\n3. **تحليل الصور** (ارفق صورة من `+`) و**تحليل ملفات PDF/DOCX**.\n4. **التحدث بالصوت** (`🎤` و`🔊`)، **الترجمة الفورية**، **البرمجة**، **وضع الدراسة**، و**الذاكرة الشخصية**.";
       }
       if (/^(ارسم|صمم صورة|اصنع صورة|draw |generate.*image)/i.test(q)) {
-        const subj = q.replace(/^(ارسم لي|ارسم|صمم صورة|اصنع صورة|draw|generate an image of)\s*/i, "").trim() || q;
-        const imgUrl = "https://image.pollinations.ai/prompt/" + encodeURIComponent(subj) + "?width=768&height=512&nologo=true";
-        return `🎨 **تم توليد الصورة لـ «${subj}»:**\n\n![${subj}](${imgUrl})\n\n[📥 فتح الصورة بالحجم الكامل](${imgUrl})`;
+        const subj = escapeHtml((q.replace(/^(ارسم لي|ارسم|صمم صورة|اصنع صورة|draw|generate an image of)\s*/i, "").trim() || q).slice(0, 60));
+        const localSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 420" width="100%" height="300"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#0e7490"/></linearGradient></defs><rect width="768" height="420" rx="18" fill="url(#g)"/><rect x="64" y="130" width="640" height="160" rx="16" fill="#0f172a" opacity="0.7" stroke="#38bdf8" stroke-width="1.5"/><text x="384" y="200" fill="#f8fafc" font-size="22" font-weight="bold" text-anchor="middle">🎨 ${subj}</text><text x="384" y="238" fill="#94a3b8" font-size="13" text-anchor="middle">NourAI Local Vector Illustration</text></svg>`;
+        return `🎨 **تم توليد الرسم المتجهي المحلي لـ «${subj}»:**\n\n\`\`\`svg\n${localSvg}\n\`\`\``;
       }
       if (lower.includes("factorial") || lower.includes("مضروب")) {
         return "إليك دالة بايثون لحساب مضروب العدد:\n\n```python\ndef factorial(n):\n    return 1 if n <= 1 else n * factorial(n - 1)\n\nprint(factorial(5))\n```";
@@ -2247,20 +2244,10 @@ function downloadWebm() {
                 const gTxt = gData.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
                 if (gTxt) { setActiveProviderBadge("Gemini 2.0"); return gTxt; }
               }
-            } catch (e) {}
-          }
-          try {
-            const pRes = await fetch("https://text.pollinations.ai/openai", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ model: "openai", messages: [{ role: "system", content: toolSystemPrompts[tm.mode] }, { role: "user", content: payloadTxt }] })
-            });
-            if (pRes.ok) {
-              const pData = await pRes.json();
-              const txt = pData.choices?.[0]?.message?.content?.trim();
-              if (txt) return txt;
+            } catch (err) {
+              console.warn("Smart tool Gemini call failed:", err);
             }
-          } catch (e) {}
+          }
 
           if (tm.mode === "improve") {
             return `✨ **السؤال بعد التحسين الاحترافي:**\n\n1. **الصيغة الدقيقة:** «ما هي الخطوات العملية والأدوات الموصى بها لتنفيذ: ${payloadTxt} بأعلى جودة وأقل تكلفة؟»\n2. **صيغة للبحث المعمق:** «قدّم تحليلاً شاملاً حول ${payloadTxt} مع ذكر المزايا والتحديات وأمثلة واقعية.»`;
@@ -2280,7 +2267,7 @@ function downloadWebm() {
             return `🚀 **أفكار مشاريع وأسماء تجارية لـ «${payloadTxt}»:**\n\n**أفكار مشاريع:**\n1. منصة سحابية ذكية لخدمة ${payloadTxt} بالهاتف.\n2. مساعد شخصي مؤتمت يختصر الوقت في ${payloadTxt}.\n3. سوق مصغر يربط العملاء بخبراء ${payloadTxt}.\n\n**أسماء تجارية مقترحة:** \`نور ${payloadTxt.split(" ")[0]}\` · \`ذكي برو\` · \`مسار\` · \`ومضة\` · \`أفق AI\``;
           }
           if (tm.mode === "code_help") {
-            return `💻 **الكود المقترح مع الشرح لـ «${payloadTxt}»:**\n\n\`\`\`python\ndef solve_task(item):\n    # معالجة المدخل وإرجاع نتيجة منسقة\n    return f"تم تنفيذ المطلوب بنجاح: {item}"\n\nprint(solve_task("${payloadTxt.slice(0, 30)}"))\n\`\`\`\n- **الشرح:** الدالة تستقبل المدخل وتعالجه وتطبع النتيجة، ويمكنك الضغط على **▶️ تشغيل** لتجربتها فوراً.`;
+            return `💻 **الكود المقترح مع الشرح لـ «${payloadTxt}»:**\n\n\`\`\`python\ndef solve_task(item):\n    # معالجة المدخل وإرجاع نتيجة منسقة\n    return f"تم تنفيذ المطلوب بنجاح: {item}"\n\nprint(solve_task("${payloadTxt.slice(0, 30)}"))\n\`\`\`\n- **الشرح:** الدالة تستقبل المدخل وتعالجه وتطبع النتيجة، ويمكنك نسخ الكود وتشغيله في بيئتك المحلية بأمان.`;
           }
           if (tm.mode === "proofread") {
             const fixed = payloadTxt.replace(/مادا/g, "ماذا").replace(/هاذا/g, "هذا").replace(/هاذه/g, "هذه").replace(/لاكن/g, "لكن").replace(/ذالك/g, "ذلك").replace(/انشاء الله/g, "إن شاء الله").replace(/\s+/g, " ").trim();
@@ -2880,16 +2867,32 @@ function downloadWebm() {
     }
 
     async function refreshMemoriesAndDocs() {
+      const docsEl = document.getElementById("rag-docs-list");
       const token = await ensureAuthenticated();
       if (!token) return;
+      if (!backendOnline) {
+        const localDocs = loadLocalDocs();
+        if (docsEl) docsEl.textContent = localDocs.length ? localDocs.map(d => d.filename).join(" · ") : "—";
+        return;
+      }
       try {
-        const mRes = await fetch(API_BASE + "/api/v1/memories", { headers: { "Authorization": "Bearer " + token } });
+        const [mRes, dRes] = await Promise.all([
+          fetch(API_BASE + "/api/v1/memories", { headers: { "Authorization": "Bearer " + token } }),
+          fetch(API_BASE + "/api/v1/documents", { headers: { "Authorization": "Bearer " + token } })
+        ]);
         if (mRes.ok) {
           const mData = await mRes.json();
           const mems = mData.memories || [];
           document.getElementById("memories-list").textContent = mems.length ? mems.map(m => m.fact).join(" · ") : "—";
         }
-      } catch (e) {}
+        if (dRes.ok && docsEl) {
+          const dData = await dRes.json();
+          const docs = dData.documents || [];
+          docsEl.textContent = docs.length ? docs.map(d => d.filename).join(" · ") : "—";
+        }
+      } catch (err) {
+        console.warn("Failed refreshing memories and RAG documents:", err);
+      }
     }
 
     function speakText(text) {
@@ -3041,10 +3044,27 @@ function downloadWebm() {
       if (savedMode) {
         document.getElementById("engine-mode-select").value = savedMode;
       }
-      const savedKey = getCookie("nourai_gemini_key");
+      let savedKey = "";
+      try {
+        savedKey = sessionStorage.getItem("nourai_gemini_key") || "";
+      } catch (err) {
+        savedKey = "";
+      }
+      if (getCookie("nourai_gemini_key")) {
+        setCookie("nourai_gemini_key", "", -1);
+      }
       if (savedKey) {
         document.getElementById("gemini-key-input").value = savedKey;
       }
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          closeLiveCanvas();
+          document.getElementById("settings-panel")?.classList.remove("open");
+          const toolsMenu = document.getElementById("smart-tools-menu");
+          if (toolsMenu) toolsMenu.style.display = "none";
+          closeSidebarMobile();
+        }
+      });
       const savedPersona = getCookie("nourai_persona");
       if (savedPersona) {
         document.getElementById("persona-select").value = savedPersona;

@@ -1,0 +1,182 @@
+{
+  "audit_metadata": {
+    "target_project_name": "JEBREX AI",
+    "target_specification_versions": ["v1.0", "v1.1", "v1.2", "v1.2.1", "v1.3"],
+    "actual_codebase_found": "NourAI v1.2.0",
+    "workspace_root": "C:\\Users\\info\\.gemini\\antigravity\\worktrees\\NourAI\\project_forensic_audit",
+    "git_branch": "project_forensic_audit",
+    "git_commit_head": "65fd2cd",
+    "unmerged_divergent_branches": [
+      { "branch": "dev/v3.7", "commit": "184e9b5", "files_changed_vs_head": 221 },
+      { "branch": "comprehensive_project_audit", "commit": "7cb34a9", "files_changed_vs_head": 163 }
+    ],
+    "audit_date": "2026-11-26",
+    "audit_mode": "READ_ONLY_FORENSIC_AUDIT",
+    "production_files_modified": 0,
+    "secrets_exposed": 0,
+    "overall_verdict": "NOT_READY_FOR_PRODUCTION",
+    "can_complete_without_full_scratch_rebuild": true
+  },
+  "environment": {
+    "os": "Windows-10-10.0.19045-SP0 (AMD64)",
+    "python_version": "3.15.2",
+    "pytest_version": "9.2.0",
+    "pytorch_version": "2.15.0+cpu",
+    "numpy_version": "2.5.4",
+    "sqlite_version": "3.53.4",
+    "node_version": "v26.13.0",
+    "npm_version": "11.20.0",
+    "cuda_available": false,
+    "missing_host_tools": ["docker", "psql"]
+  },
+  "test_execution": {
+    "execution_mode": "isolated_scratch_copy_cpu_only",
+    "total_test_files": 51,
+    "collected": 262,
+    "passed": 250,
+    "failed": 11,
+    "skipped": 1,
+    "duration_seconds": 45.18,
+    "exit_code": 1,
+    "failed_tests": [
+      "tests/test_phase10_5_wto_adapter.py::test_real_wto_archive_plan_and_streaming_verification",
+      "tests/test_phase10_7_split_regeneration.py::test_phase10_3_regenerated_splits_and_run_manifest",
+      "tests/test_phase10_7_split_regeneration.py::test_phase10_3_sqlite_provenance_completeness",
+      "tests/test_phase10_8_artifact_integrity.py::test_sqlite_files_table_and_full_phase10_8_integrity_audit",
+      "tests/test_phase10_9_leakage_similarity.py::test_phase10_3_splits_have_zero_document_and_translation_group_leakage",
+      "tests/test_phase10_10_multilingual_quality.py::test_phase10_3_multilingual_quality_passes",
+      "tests/test_phase10_11_training_readiness.py::test_phase10_11_training_readiness_passes_on_cpu",
+      "tests/test_phase10_12_final_certification.py::test_phase10_12_final_certification_all_gates_pass",
+      "tests/test_phase10_closure_v3.py::test_phase10_v3_sqlite_migration_integrity_and_provenance",
+      "tests/test_phase10_closure_v3.py::test_phase10_v3_review_decisions_are_resolved_and_dry_run_only",
+      "tests/test_phase13_initial_training.py::test_phase13_multilingual_splits_preparation"
+    ],
+    "skipped_tests": [
+      "tests/test_phase10_4_qnl_adapter.py::test_real_qnl_archive_validation_and_adapter_smoke"
+    ],
+    "release_sha256_verification": {
+      "v1.0.0": { "matched": 9, "total": 9, "valid": true },
+      "v1.1.0": { "matched": 9, "total": 9, "valid": true },
+      "v1.2.0": {
+        "matched": 6,
+        "total": 9,
+        "valid": false,
+        "mismatched_files": [
+          "releases/v1.2.0/release_manifest.json",
+          "releases/v1.2.0/evaluation_report.json",
+          "checkpoints/v1_2/nourai_v1_2_model.pt"
+        ]
+      }
+    }
+  },
+  "completion_score": {
+    "total_weighted_percentage": 16.07,
+    "requirements_evaluated": 88,
+    "status_counts": {
+      "IMPLEMENTED_AND_VERIFIED": 7,
+      "IMPLEMENTED_BUT_UNVERIFIED": 0,
+      "PARTIALLY_IMPLEMENTED": 24,
+      "CONFLICTING_DESIGN": 8,
+      "BROKEN": 16,
+      "NOT_IMPLEMENTED": 33,
+      "BLOCKED": 0
+    },
+    "domains": [
+      { "domain": "Architecture", "weight_pct": 10, "requirements": 8, "raw_points": 1.20, "domain_pct": 15.00, "weighted_pct": 1.500 },
+      { "domain": "Frontend", "weight_pct": 10, "requirements": 8, "raw_points": 1.70, "domain_pct": 21.25, "weighted_pct": 2.125 },
+      { "domain": "Backend", "weight_pct": 12, "requirements": 9, "raw_points": 1.10, "domain_pct": 12.22, "weighted_pct": 1.467 },
+      { "domain": "Authentication", "weight_pct": 10, "requirements": 10, "raw_points": 1.35, "domain_pct": 13.50, "weighted_pct": 1.350 },
+      { "domain": "AI Engine", "weight_pct": 12, "requirements": 10, "raw_points": 2.75, "domain_pct": 27.50, "weighted_pct": 3.300 },
+      { "domain": "Database", "weight_pct": 10, "requirements": 8, "raw_points": 1.10, "domain_pct": 13.75, "weighted_pct": 1.375 },
+      { "domain": "Quotas", "weight_pct": 8, "requirements": 8, "raw_points": 0.00, "domain_pct": 0.00, "weighted_pct": 0.000 },
+      { "domain": "Security & Privacy", "weight_pct": 10, "requirements": 10, "raw_points": 1.75, "domain_pct": 17.50, "weighted_pct": 1.750 },
+      { "domain": "Infrastructure", "weight_pct": 8, "requirements": 8, "raw_points": 1.00, "domain_pct": 12.50, "weighted_pct": 1.000 },
+      { "domain": "Testing & Quality", "weight_pct": 7, "requirements": 5, "raw_points": 1.25, "domain_pct": 25.00, "weighted_pct": 1.750 },
+      { "domain": "Monitoring & Performance", "weight_pct": 3, "requirements": 4, "raw_points": 0.60, "domain_pct": 15.00, "weighted_pct": 0.450 }
+    ]
+  },
+  "v1_3_special_verification": {
+    "refresh_token_grace_period": "NOT_IMPLEMENTED",
+    "token_rotations_table": "NOT_IMPLEMENTED",
+    "oauth_transaction_cookies": "NOT_IMPLEMENTED",
+    "quota_used_reserved": "NOT_IMPLEMENTED",
+    "quota_expiration_atomicity": "NOT_IMPLEMENTED",
+    "quota_confirm_overage_handling": "NOT_IMPLEMENTED",
+    "daily_and_monthly_reservations": "NOT_IMPLEMENTED",
+    "sse_event_sequence": "NOT_IMPLEMENTED",
+    "replay_resume_reexecute": "NOT_IMPLEMENTED",
+    "hmac_nonce_replay_protection": "NOT_IMPLEMENTED",
+    "mtls": "NOT_IMPLEMENTED",
+    "provider_abort_contract": "BROKEN",
+    "cost_reporting": "NOT_IMPLEMENTED",
+    "outbox_and_bullmq": "NOT_IMPLEMENTED",
+    "postgresql_ha": "NOT_IMPLEMENTED",
+    "backup_and_pitr": "PARTIALLY_IMPLEMENTED",
+    "user_export_and_deletion": "PARTIALLY_IMPLEMENTED",
+    "security_monitoring": "PARTIALLY_IMPLEMENTED",
+    "load_testing": "PARTIALLY_IMPLEMENTED",
+    "phases_0_to_8": "NOT_IMPLEMENTED"
+  },
+  "findings_summary": {
+    "total": 35,
+    "by_severity": {
+      "P0": 12,
+      "P1": 13,
+      "P2": 6,
+      "P3": 4
+    },
+    "findings": [
+      { "id": "FND-001", "severity": "P0", "file": "pyproject.toml:1-24, api/backend.py:1, ui/index.html:1", "title": "Complete stack divergence from JEBREX AI v1.3 & 3 unmerged branches" },
+      { "id": "FND-002", "severity": "P0", "file": "api/backend.py:588-595", "title": "Unauthenticated privilege escalation to admin in POST /api/v1/users/register" },
+      { "id": "FND-003", "severity": "P0", "file": "api/backend.py:683-703", "title": "Arbitrary host OS Remote Code Execution (RCE) via POST /api/v1/code/run" },
+      { "id": "FND-004", "severity": "P0", "file": "ui/index.html:1757", "title": "Stored/Assistant-output XSS via unescaped inline <svg> injection" },
+      { "id": "FND-005", "severity": "P0", "file": "nourai/web_search.py:318-350", "title": "Server-Side Request Forgery (SSRF) in URL summarization" },
+      { "id": "FND-006", "severity": "P0", "file": "ui/index.html:2002", "title": "Frontend runtime crash: ReferenceError cleanAnswerFormat is not defined" },
+      { "id": "FND-007", "severity": "P0", "file": "api/backend.py:149-187", "title": "Missing Google OAuth 2.0 PKCE, RS256 JWT, token_rotations, Grace Period, Reuse Detection & Session Revocation" },
+      { "id": "FND-008", "severity": "P0", "file": "api/backend.py", "title": "Complete absence of Quota System (quota_periods, quota_reservations, quota_ledger)" },
+      { "id": "FND-009", "severity": "P0", "file": "api/backend.py:822-913, deployment/production.py:270-278", "title": "Buffered JSON pseudo-streaming instead of true SSE + missing Last-Event-ID Replay/Resume/Re-execute" },
+      { "id": "FND-010", "severity": "P0", "file": "ui/index.html:2078, nourai/web_search.py:715", "title": "Unconsented transmission of user chats, memories & RAG documents to text.pollinations.ai" },
+      { "id": "FND-011", "severity": "P0", "file": "inference/engine.py:122-130, api/backend.py:750,803", "title": "Global shared _stop_event race condition across users & missing provider AbortSignal" },
+      { "id": "FND-012", "severity": "P0", "file": "tests/test_phase10_*.py, releases/v1.2.0/SHA256SUMS.txt", "title": "11 failing tests on clean checkout, 3 mismatched SHA-256 hashes in v1.2.0, and 6-anchor model overfitting" },
+      { "id": "FND-013", "severity": "P1", "file": "api/backend.py:607,619, ui/index.html:1040", "title": "Missing HttpOnly/Secure on auth cookie, Gemini API key in document.cookie, and zero CSRF protection" },
+      { "id": "FND-014", "severity": "P1", "file": "api/backend.py:588-632, deployment/production.py:255", "title": "Rate limiter bypassed on /register & /auth/token + hardcoded client_ip='127.0.0.1' in live server" },
+      { "id": "FND-015", "severity": "P1", "file": "api/backend.py:517", "title": "CORS Origin prefix-validation bypass (http://localhost.attacker.com)" },
+      { "id": "FND-016", "severity": "P1", "file": "api/backend.py:781-806,902-931", "title": "Default neural mode ignores conversation history, memories, RAG chunks & prompt-injection guard" },
+      { "id": "FND-017", "severity": "P1", "file": "deployment/production.py:251-253, nourai/memory_and_rag.py:19-54", "title": "Unbounded HTTP Content-Length read and unguarded ZIP/XML document parsing" },
+      { "id": "FND-018", "severity": "P1", "file": "api/backend.py:633-641", "title": "Incomplete user deletion (orphaned RAG documents) and missing user data export" },
+      { "id": "FND-019", "severity": "P1", "file": "api/backend.py, deployment/production.py:192-205", "title": "Missing internal HMAC + Nonce replay protection and mTLS" },
+      { "id": "FND-020", "severity": "P1", "file": "nourai/web_search.py:654-735", "title": "Missing Provider Abstraction, token counting, cost reporting & circuit breakers" },
+      { "id": "FND-021", "severity": "P1", "file": "api/, deployment/", "title": "Missing Transactional Outbox, Redis, and BullMQ background workers" },
+      { "id": "FND-022", "severity": "P1", "file": "api/backend.py:234-279, deployment/production.py:40-89,221", "title": "SQLite bottlenecks (0 FKs, 0 indexes, full-DB RAM preload, per-request INSERT) & missing PostgreSQL HA/PITR" },
+      { "id": "FND-023", "severity": "P1", "file": ".github/workflows/firebase-hosting-merge.yml:1-16", "title": "CI/CD deploys directly to live without running any tests, linting, or security gates" },
+      { "id": "FND-024", "severity": "P1", "file": "Dockerfile:1-9, requirements/base.txt", "title": "Unhardened Dockerfile (runs as root, missing .dockerignore, unpinned deps)" },
+      { "id": "FND-025", "severity": "P1", "file": "ui/index.html:820-1068", "title": "Missing login, OAuth, quota display, and privacy export/deletion UI" },
+      { "id": "FND-026", "severity": "P2", "file": "deployment/production.py:251-253, api/backend.py:794-799", "title": "Unhandled JSON parse and numeric cast exceptions causing connection resets/500s" },
+      { "id": "FND-027", "severity": "P2", "file": "api/backend.py:389-436", "title": "Incomplete OpenAPI 3.1 spec omitting 6 active routes and all payload schemas" },
+      { "id": "FND-028", "severity": "P2", "file": "api/backend.py:93,196-209", "title": "Unbounded memory leak in RateLimiter._events and unsalted SHA-256 user_id" },
+      { "id": "FND-029", "severity": "P2", "file": "nourai/web_search.py:687, security/audit.py:15-20", "title": "Gemini API key passed in URL query string and unused log redaction helper" },
+      { "id": "FND-030", "severity": "P2", "file": "deployment/production.py:208-247", "title": "Missing Prometheus /metrics, structured JSON logs, X-Request-ID, AlertManager & Sentry" },
+      { "id": "FND-031", "severity": "P2", "file": "tests/test_phase13..24, tests/test_stage_b_to_l_certification.py:246", "title": "Tests assert on pre-committed JSON reports and mutate tracked release/doc files" },
+      { "id": "FND-032", "severity": "P3", "file": "nourai/engines.py:1-268, ui/index.html:1047", "title": "Disconnected dead code module (nourai/engines.py) and unpopulated #rag-docs-list DOM node" },
+      { "id": "FND-033", "severity": "P3", "file": "checkpoints/, releases/v1.2.0/nourai_v1_2_model.pt", "title": "140+ MB of binary PyTorch checkpoints and duplicate weights committed to Git" },
+      { "id": "FND-034", "severity": "P3", "file": "README.md:11-45, docs/INSTALLATION_AND_OPERATIONS.md:5", "title": "Hardcoded D:\\NourAI developer paths in documentation" },
+      { "id": "FND-035", "severity": "P3", "file": "ui/index.html:1053-1061,1986", "title": "Client-side Function() eval and missing WAI-ARIA dialog focus management" }
+    ]
+  },
+  "implementation_roadmap_tasks": [
+    { "task_id": "TASK-00", "phase": 0, "priority": "P0", "depends_on": [], "title": "Emergency security containment (disable RCE, fix admin escalation, XSS, SSRF, Pollinations leak, JS crash)" },
+    { "task_id": "TASK-01", "phase": 0, "priority": "P0", "depends_on": ["TASK-00"], "title": "Fix all 11 clean-checkout pytest failures, repair v1.2.0 SHA256SUMS, and establish v1.3 spec baseline" },
+    { "task_id": "TASK-02", "phase": 1, "priority": "P0", "depends_on": ["TASK-01"], "title": "Initialize pnpm TypeScript Monorepo + Docker Compose (PostgreSQL 16 + Redis 7) + wrap Python local-llm service" },
+    { "task_id": "TASK-03", "phase": 1, "priority": "P0", "depends_on": ["TASK-02"], "title": "Author PostgreSQL v1.3 schema migrations, FKs, indexes, and quota CHECK constraints" },
+    { "task_id": "TASK-04", "phase": 2, "priority": "P0", "depends_on": ["TASK-03"], "title": "Implement Google OAuth 2.0 PKCE, transaction cookies, RS256 JWT, token_rotations, Grace Period & Reuse Detection" },
+    { "task_id": "TASK-05", "phase": 2, "priority": "P1", "depends_on": ["TASK-02", "TASK-04"], "title": "Implement internal HMAC + Nonce replay protection, mTLS, and Redis rate limiting" },
+    { "task_id": "TASK-06", "phase": 3, "priority": "P0", "depends_on": ["TASK-03"], "title": "Implement atomic Quota System (Reserve, Confirm with overage handling, Release, daily+monthly, concurrent limits)" },
+    { "task_id": "TASK-07", "phase": 3, "priority": "P1", "depends_on": ["TASK-03", "TASK-06"], "title": "Implement Transactional Outbox + BullMQ workers including atomic Quota Expiration worker" },
+    { "task_id": "TASK-08", "phase": 4, "priority": "P0", "depends_on": ["TASK-05", "TASK-06"], "title": "Implement Provider Abstraction, Adapters, per-stream AbortSignal, Token Counting, and Cost Reporting" },
+    { "task_id": "TASK-09", "phase": 5, "priority": "P0", "depends_on": ["TASK-06", "TASK-08"], "title": "Implement true SSE streaming with monotonic sequence persistence, Heartbeats & Last-Event-ID Replay/Resume/Re-execute" },
+    { "task_id": "TASK-10", "phase": 6, "priority": "P1", "depends_on": ["TASK-04", "TASK-07", "TASK-09"], "title": "Implement User Data Export & atomic Deletion, HMAC pseudonymization, Audit Logs, safe uploads & OpenAPI 3.1" },
+    { "task_id": "TASK-11", "phase": 7, "priority": "P0", "depends_on": ["TASK-04", "TASK-09", "TASK-10"], "title": "Build Next.js App Router + TypeScript + Tailwind + shadcn/ui Frontend & BFF" },
+    { "task_id": "TASK-12", "phase": 8, "priority": "P1", "depends_on": ["TASK-11"], "title": "Configure PostgreSQL HA + PITR, Prometheus/Grafana/AlertManager/Sentry, hardened Dockerfiles & gated CI/CD" },
+    { "task_id": "TASK-13", "phase": 8, "priority": "P1", "depends_on": ["TASK-12"], "title": "Execute real k6 load tests (10k daily, 5k concurrent, spike) and final v1.3 release verification" }
+  ]
+}

@@ -10,15 +10,17 @@ import os
 from pathlib import Path
 import secrets
 import sqlite3
-import subprocess
-import sys
 import threading
 import time
 from typing import Any
 from urllib.parse import urlparse
 
 from inference.engine import GenerationConfig, InferenceEngine, StreamChunk
-from nourai.capabilities import NourAICapabilityEngine
+from nourai.capabilities import (
+    NourAICapabilityEngine,
+    PROMPT_INJECTION_PATTERNS,
+    evaluate_prompt_safety,
+)
 from nourai.memory_and_rag import (
     LocalDocumentRAGStore,
     LongTermMemoryStore,
@@ -138,6 +140,22 @@ class UserManager:
                     conn.execute("DELETE FROM prod_users WHERE user_id = ?", (user_id,))
             return True
 
+    def user_exists(self, user_id: str) -> bool:
+        with self._lock:
+            return any(u["user_id"] == user_id for u in self._users.values())
+
+    def get_user_by_id(self, user_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            for u in self._users.values():
+                if u["user_id"] == user_id:
+                    return {
+                        "user_id": u["user_id"],
+                        "username": u["username"],
+                        "role": u["role"],
+                        "created_at": u["created_at"],
+                    }
+            return None
+
     def list_users(self) -> list[dict[str, Any]]:
         with self._lock:
             return [
@@ -147,23 +165,45 @@ class UserManager:
 
 
 class AuthManager:
-    """HMAC-SHA256 signed bearer token issuer and validator."""
+    """HMAC-SHA256 signed bearer token issuer and validator with revocation support."""
 
     def __init__(self, secret_key: str | None = None, ttl_seconds: int = 3600):
         self._secret = (secret_key or secrets.token_hex(32)).encode("utf-8")
         self.ttl_seconds = int(ttl_seconds)
+        self._lock = threading.Lock()
+        self._revoked_tokens: dict[str, int] = {}
+        self._revoked_users_before: dict[str, float] = {}
 
     def issue_token(self, user: dict[str, Any]) -> str:
+        now = int(time.time())
         payload = {
             "sub": user["user_id"],
             "username": user["username"],
             "role": user.get("role", "user"),
-            "iat": int(time.time()),
-            "exp": int(time.time()) + self.ttl_seconds,
+            "jti": secrets.token_hex(8),
+            "iat": now,
+            "exp": now + self.ttl_seconds,
         }
         body = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")).decode("ascii")
         sig = hmac.new(self._secret, body.encode("ascii"), hashlib.sha256).hexdigest()
         return f"{body}.{sig}"
+
+    def revoke_token(self, token: str | None) -> bool:
+        if not token or not isinstance(token, str):
+            return False
+        raw = token[7:].strip() if token.startswith("Bearer ") else token.strip()
+        if "." not in raw:
+            return False
+        parts = raw.split(".")
+        if len(parts) != 2:
+            return False
+        with self._lock:
+            self._revoked_tokens[parts[1]] = int(time.time()) + self.ttl_seconds
+            return True
+
+    def revoke_user(self, user_id: str) -> None:
+        with self._lock:
+            self._revoked_users_before[user_id] = time.time() + 1.0
 
     def verify_token(self, token: str | None) -> dict[str, Any] | None:
         if not token or not isinstance(token, str) or "." not in token:
@@ -181,24 +221,42 @@ class AuthManager:
             payload = json.loads(base64.urlsafe_b64decode(body.encode("ascii")).decode("utf-8"))
         except Exception:
             return None
-        if int(payload.get("exp", 0)) < int(time.time()):
+        now = int(time.time())
+        if int(payload.get("exp", 0)) < now:
             return None
+        sub = str(payload.get("sub", ""))
+        iat = float(payload.get("iat", 0))
+        with self._lock:
+            if sig in self._revoked_tokens:
+                return None
+            cutoff = self._revoked_users_before.get(sub)
+            if cutoff is not None and iat <= cutoff:
+                return None
         return payload
 
 
 class RateLimiter:
-    """Sliding-window rate limiter per client/user identity."""
+    """Sliding-window rate limiter per client/user identity with automatic stale-key pruning."""
 
     def __init__(self, max_requests: int = 30, window_seconds: float = 60.0):
         self.max_requests = int(max_requests)
         self.window_seconds = float(window_seconds)
         self._lock = threading.Lock()
         self._events: dict[str, list[float]] = {}
+        self._last_prune = time.monotonic()
 
     def allow(self, key: str) -> tuple[bool, int]:
         now = time.monotonic()
         cutoff = now - self.window_seconds
         with self._lock:
+            if (now - self._last_prune) >= self.window_seconds or len(self._events) > 2048:
+                stale_keys = [
+                    k for k, ts_list in self._events.items() if not ts_list or ts_list[-1] <= cutoff
+                ]
+                for sk in stale_keys:
+                    del self._events[sk]
+                self._last_prune = now
+
             history = [t for t in self._events.get(key, []) if t > cutoff]
             if len(history) >= self.max_requests:
                 self._events[key] = history
@@ -387,13 +445,13 @@ class SessionManager:
 
 
 def build_openapi_spec() -> dict[str, Any]:
-    """Return OpenAPI 3.1.0 specification for the NourAI REST API."""
+    """Return OpenAPI 3.1.0 specification for all active NourAI REST API routes."""
     return {
         "openapi": "3.1.0",
         "info": {
             "title": "NourAI Multilingual Language Model API",
             "version": "1.2.0",
-            "description": "Local-first Arabic, English, and French LLM REST API with authentication, persistent sessions, and streaming.",
+            "description": "Local-first Arabic, English, and French LLM REST API with authentication, persistent sessions, memory, local RAG, and streaming.",
         },
         "paths": {
             "/api/v1/health": {
@@ -403,16 +461,37 @@ def build_openapi_spec() -> dict[str, Any]:
                 "get": {"summary": "OpenAPI 3.1 specification", "responses": {"200": {"description": "OpenAPI JSON"}}},
             },
             "/api/v1/users/register": {
-                "post": {"summary": "Register a new user account", "responses": {"201": {"description": "Created"}}},
+                "post": {"summary": "Register a new standard user account (role=user)", "responses": {"201": {"description": "Created"}, "429": {"description": "Rate limited"}}},
             },
             "/api/v1/users/me": {
-                "delete": {"summary": "Delete authenticated user account and all sessions", "responses": {"200": {"description": "Deleted"}}},
+                "delete": {"summary": "Delete authenticated user account, sessions, memories, RAG documents, and revoke tokens", "responses": {"200": {"description": "Deleted"}}},
+            },
+            "/api/v1/users/me/export": {
+                "get": {"summary": "Export authenticated user's profile, sessions, memories, and RAG document metadata", "responses": {"200": {"description": "Export bundle"}}},
             },
             "/api/v1/auth/token": {
-                "post": {"summary": "Authenticate and issue an HMAC-SHA256 bearer token", "responses": {"200": {"description": "Token issued"}}},
+                "post": {"summary": "Authenticate and issue an HMAC-SHA256 bearer token", "responses": {"200": {"description": "Token issued"}, "401": {"description": "Unauthorized"}, "429": {"description": "Rate limited"}}},
             },
             "/api/v1/auth/guest": {
-                "post": {"summary": "Issue a local browser session guest bearer token", "responses": {"200": {"description": "Guest token issued"}}},
+                "post": {"summary": "Issue a local browser session guest bearer token", "responses": {"200": {"description": "Guest token issued"}, "429": {"description": "Rate limited"}}},
+            },
+            "/api/v1/auth/logout": {
+                "post": {"summary": "Revoke active bearer/cookie token and clear session cookie", "responses": {"200": {"description": "Logged out"}}},
+            },
+            "/api/v1/memories": {
+                "get": {"summary": "List authenticated user's saved long-term memories", "responses": {"200": {"description": "Memory list"}}},
+                "post": {"summary": "Add a long-term memory fact", "responses": {"201": {"description": "Memory saved"}}},
+                "delete": {"summary": "Clear all long-term memories for authenticated user", "responses": {"200": {"description": "Memories cleared"}}},
+            },
+            "/api/v1/documents": {
+                "get": {"summary": "List authenticated user's uploaded RAG documents", "responses": {"200": {"description": "Document list"}}},
+                "post": {"summary": "Ingest a text, PDF, or DOCX document into local RAG store", "responses": {"201": {"description": "Document ingested"}, "400": {"description": "Validation failed"}}},
+            },
+            "/api/v1/documents/{doc_id}": {
+                "delete": {"summary": "Delete an uploaded RAG document and its chunks", "responses": {"200": {"description": "Document deleted"}, "404": {"description": "Not found"}}},
+            },
+            "/api/v1/code/run": {
+                "post": {"summary": "Disabled server-side code execution endpoint (returns 403 Forbidden)", "deprecated": True, "responses": {"403": {"description": "Disabled for security"}}},
             },
             "/api/v1/sessions": {
                 "get": {"summary": "List authenticated user's chat sessions", "responses": {"200": {"description": "Session list"}}},
@@ -423,14 +502,21 @@ def build_openapi_spec() -> dict[str, Any]:
                 "patch": {"summary": "Rename a chat session", "responses": {"200": {"description": "Session renamed"}}},
                 "delete": {"summary": "Delete a chat session", "responses": {"200": {"description": "Session deleted"}}},
             },
+            "/api/v1/sessions/{session_id}/rename": {
+                "post": {"summary": "Rename a chat session", "responses": {"200": {"description": "Session renamed"}}},
+                "patch": {"summary": "Rename a chat session", "responses": {"200": {"description": "Session renamed"}}},
+            },
             "/api/v1/chat": {
                 "post": {"summary": "Generate a multilingual chat response", "responses": {"200": {"description": "Chat response"}}},
             },
             "/api/v1/chat/stream": {
-                "post": {"summary": "Stream token chunks for a chat prompt", "responses": {"200": {"description": "SSE stream"}}},
+                "post": {"summary": "Stream token chunks for a chat prompt", "responses": {"200": {"description": "SSE/chunked stream"}}},
             },
             "/api/v1/chat/stop": {
-                "post": {"summary": "Abort an active streaming generation", "responses": {"200": {"description": "Stopped"}}},
+                "post": {"summary": "Abort authenticated user's active streaming generation", "responses": {"200": {"description": "Stopped"}}},
+            },
+            "/api/v1/admin/users": {
+                "get": {"summary": "List registered users (admin role required)", "responses": {"200": {"description": "User directory"}, "403": {"description": "Forbidden"}}},
             },
         },
     }
@@ -476,22 +562,47 @@ class NourAIBackend:
         self.sessions = SessionManager(db_path=self.db_path)
         self.memories = LongTermMemoryStore(db_path=self.db_path)
         self.rag = LocalDocumentRAGStore(db_path=self.db_path)
+        self._stream_lock = threading.Lock()
+        self._user_active_streams: dict[str, set[str]] = {}
         self.openapi = build_openapi_spec()
 
-    def _authenticate(self, headers: dict[str, str]) -> dict[str, Any] | None:
+    @staticmethod
+    def _is_allowed_origin(origin: str, allowed_origins: tuple[str, ...]) -> bool:
+        if not origin:
+            return False
+        if origin in allowed_origins:
+            return True
+        parsed = urlparse(origin)
+        return bool(
+            parsed.scheme in ("http", "https")
+            and parsed.hostname in ("127.0.0.1", "localhost")
+        )
+
+    def _authenticate_with_source(self, headers: dict[str, str]) -> tuple[dict[str, Any] | None, str, str]:
         auth_header = headers.get("Authorization") or headers.get("authorization")
         if auth_header:
             verified = self.auth.verify_token(auth_header)
-            if verified:
-                return verified
+            if verified and self.users.user_exists(verified["sub"]):
+                return verified, "bearer", auth_header
         cookie_header = headers.get("Cookie") or headers.get("cookie") or ""
         for part in cookie_header.split(";"):
             kv = part.strip().split("=", 1)
             if len(kv) == 2 and kv[0].strip() == "nourai_token":
-                verified = self.auth.verify_token(kv[1].strip())
-                if verified:
-                    return verified
-        return None
+                raw_cookie_tok = kv[1].strip()
+                verified = self.auth.verify_token(raw_cookie_tok)
+                if verified and self.users.user_exists(verified["sub"]):
+                    return verified, "cookie", raw_cookie_tok
+        return None, "", ""
+
+    def _authenticate(self, headers: dict[str, str]) -> dict[str, Any] | None:
+        claims, _, _ = self._authenticate_with_source(headers)
+        return claims
+
+    def _build_auth_cookie(self, token: str, *, is_https: bool, clear: bool = False) -> str:
+        secure_attr = "; Secure" if is_https else ""
+        if clear:
+            return f"nourai_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{secure_attr}"
+        return f"nourai_token={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={self.auth.ttl_seconds}{secure_attr}"
 
     def handle_request(
         self,
@@ -505,20 +616,26 @@ class NourAIBackend:
     ) -> tuple[int, dict[str, str], dict[str, Any] | str]:
         """Process an HTTP request and return (status_code, response_headers, payload)."""
         headers = headers or {}
-        body = body or {}
+        body = body if isinstance(body, dict) else {}
         parsed = urlparse(path)
         route = parsed.path.rstrip("/") or "/"
         origin = (headers.get("Origin") or headers.get("origin") or "").strip()
+        is_https = (headers.get("X-Forwarded-Proto") or headers.get("x-forwarded-proto") or "").strip().lower() == "https"
         allowed_origins = (
             "https://ypyai-95ca7.web.app",
             "https://ypyai-95ca7.firebaseapp.com",
             "https://nourai-studio.onrender.com",
         )
-        allow_origin = origin if (origin in allowed_origins or origin.startswith("http://127.0.0.1") or origin.startswith("http://localhost")) else "http://127.0.0.1"
+        allow_origin = origin if self._is_allowed_origin(origin, allowed_origins) else "http://127.0.0.1"
         sec_headers = {
             "X-Content-Type-Options": "nosniff",
             "X-Frame-Options": "DENY",
-            "Content-Security-Policy": "default-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https:",
+            "Content-Security-Policy": (
+                "default-src 'self' 'unsafe-inline'; "
+                "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+                "img-src 'self' data:; "
+                "connect-src 'self' https://generativelanguage.googleapis.com https://*.wikipedia.org"
+            ),
             "Cache-Control": "no-store",
             "Access-Control-Allow-Origin": allow_origin,
             "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
@@ -586,17 +703,26 @@ class NourAIBackend:
             return 200, sec_headers, self.openapi
 
         if method == "POST" and route == "/api/v1/users/register":
+            reg_allowed, reg_rem = self.rate_limiter.allow(f"auth_reg:{client_ip}")
+            sec_headers["X-RateLimit-Remaining"] = str(reg_rem)
+            if not reg_allowed:
+                return 429, sec_headers, {"error": "rate limit exceeded for registration; please retry later"}
             try:
+                # Never trust role from public HTTP payload (FND-002)
                 user = self.users.register_user(
                     str(body.get("username", "")),
                     str(body.get("password", "")),
-                    role=str(body.get("role", "user")),
+                    role="user",
                 )
                 return 201, sec_headers, {"status": "created", "user": user}
             except ValueError as exc:
                 return 400, sec_headers, {"error": str(exc)}
 
         if method == "POST" and route == "/api/v1/auth/token":
+            tok_allowed, tok_rem = self.rate_limiter.allow(f"auth_tok:{client_ip}")
+            sec_headers["X-RateLimit-Remaining"] = str(tok_rem)
+            if not tok_allowed:
+                return 429, sec_headers, {"error": "rate limit exceeded for authentication; please retry later"}
             user = self.users.verify_credentials(
                 str(body.get("username", "")),
                 str(body.get("password", "")),
@@ -604,7 +730,7 @@ class NourAIBackend:
             if not user:
                 return 401, sec_headers, {"error": "invalid username or password"}
             token = self.auth.issue_token(user)
-            sec_headers["Set-Cookie"] = f"nourai_token={token}; Path=/; SameSite=Lax; Max-Age=604800"
+            sec_headers["Set-Cookie"] = self._build_auth_cookie(token, is_https=is_https)
             return 200, sec_headers, {"access_token": token, "token_type": "Bearer", "user": user}
 
         if method == "POST" and route == "/api/v1/auth/guest":
@@ -616,13 +742,24 @@ class NourAIBackend:
             guest_pwd = f"GuestPass#{secrets.token_hex(6)}"
             user = self.users.register_user(guest_uname, guest_pwd, role="user")
             token = self.auth.issue_token(user)
-            sec_headers["Set-Cookie"] = f"nourai_token={token}; Path=/; SameSite=Lax; Max-Age=604800"
+            sec_headers["Set-Cookie"] = self._build_auth_cookie(token, is_https=is_https)
             return 200, sec_headers, {"access_token": token, "token_type": "Bearer", "user": user}
 
-        # Protected routes require Bearer authentication
-        claims = self._authenticate(headers)
+        # Protected routes require Bearer or same-origin Cookie authentication
+        claims, auth_source, raw_token = self._authenticate_with_source(headers)
         if not claims:
             return 401, sec_headers, {"error": "authentication required; provide valid Bearer token"}
+
+        if auth_source == "cookie" and method in ("POST", "PATCH", "PUT", "DELETE"):
+            fetch_site = (headers.get("Sec-Fetch-Site") or headers.get("sec-fetch-site") or "").strip().lower()
+            referer = (headers.get("Referer") or headers.get("referer") or "").strip()
+            candidate_origin = origin
+            if not candidate_origin and referer:
+                ref_parsed = urlparse(referer)
+                if ref_parsed.scheme and ref_parsed.netloc:
+                    candidate_origin = f"{ref_parsed.scheme}://{ref_parsed.netloc}"
+            if fetch_site == "cross-site" or not self._is_allowed_origin(candidate_origin, allowed_origins):
+                return 403, sec_headers, {"error": "CSRF validation failed for cookie-authenticated request"}
 
         rate_key = f"{claims['sub']}:{client_ip}"
         allowed, remaining = self.rate_limiter.allow(rate_key)
@@ -630,14 +767,41 @@ class NourAIBackend:
         if not allowed:
             return 429, sec_headers, {"error": "rate limit exceeded; please retry later"}
 
+        if method == "POST" and route == "/api/v1/auth/logout":
+            self.auth.revoke_token(raw_token)
+            sec_headers["Set-Cookie"] = self._build_auth_cookie("", is_https=is_https, clear=True)
+            return 200, sec_headers, {"status": "logged_out"}
+
+        if method == "GET" and route == "/api/v1/users/me/export":
+            uid = claims["sub"]
+            user_profile = self.users.get_user_by_id(uid)
+            user_session_summaries = self.sessions.list_user_sessions(uid)
+            full_sessions = [
+                self.sessions.get_session(s["session_id"], user_id=uid)
+                for s in user_session_summaries
+            ]
+            return 200, sec_headers, {
+                "exported_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "user": user_profile,
+                "sessions": [s for s in full_sessions if s is not None],
+                "memories": self.memories.list_memories(uid),
+                "documents": self.rag.list_documents(uid),
+            }
+
         if method == "DELETE" and route == "/api/v1/users/me":
-            deleted_sessions = self.sessions.delete_all_user_sessions(claims["sub"])
-            self.memories.clear_memories(claims["sub"])
-            deleted_user = self.users.delete_user(claims["sub"])
+            uid = claims["sub"]
+            deleted_sessions = self.sessions.delete_all_user_sessions(uid)
+            removed_memories = self.memories.clear_memories(uid)
+            removed_docs = self.rag.clear_user_documents(uid)
+            self.auth.revoke_user(uid)
+            deleted_user = self.users.delete_user(uid)
+            sec_headers["Set-Cookie"] = self._build_auth_cookie("", is_https=is_https, clear=True)
             return 200, sec_headers, {
                 "status": "deleted",
                 "user_deleted": deleted_user,
                 "sessions_deleted": deleted_sessions,
+                "memories_deleted": removed_memories,
+                "documents_deleted": removed_docs,
             }
 
         if route == "/api/v1/memories":
@@ -661,8 +825,10 @@ class NourAIBackend:
                     fname = str(body.get("filename", "document.txt"))
                     raw_content = str(body.get("content", ""))
                     b64_content = str(body.get("content_base64", "")).strip()
+                    if len(raw_content.encode("utf-8")) > 2 * 1024 * 1024 or len(b64_content) > 3 * 1024 * 1024:
+                        return 400, sec_headers, {"error": "uploaded document exceeds maximum allowed size (2 MiB)"}
                     if b64_content and not raw_content:
-                        raw_bytes = base64.b64decode(b64_content)
+                        raw_bytes = base64.b64decode(b64_content, validate=True)
                         raw_content = extract_text_from_binary_upload(fname, raw_bytes)
                     doc_meta = self.rag.ingest_document(
                         claims["sub"],
@@ -670,7 +836,7 @@ class NourAIBackend:
                         raw_content,
                     )
                     return 201, sec_headers, {"document": doc_meta}
-                except ValueError as exc:
+                except (ValueError, base64.binascii.Error) as exc:
                     return 400, sec_headers, {"error": str(exc)}
 
         if route.startswith("/api/v1/documents/") and method == "DELETE":
@@ -681,26 +847,7 @@ class NourAIBackend:
             return 200, sec_headers, {"status": "deleted", "doc_id": doc_id}
 
         if method == "POST" and route == "/api/v1/code/run":
-            code_str = str(body.get("code", "")).strip()
-            if not code_str:
-                return 400, sec_headers, {"error": "code cannot be empty"}
-            forbidden = ("import subprocess", "import shutil", "import socket", "os.system", "os.remove", "os.unlink", "rmdir", "open(")
-            if any(f in code_str for f in forbidden):
-                return 400, sec_headers, {"error": "code contains restricted system/file operations"}
-            try:
-                proc = subprocess.run(
-                    [sys.executable, "-I", "-c", code_str],
-                    capture_output=True,
-                    text=True,
-                    timeout=4.0,
-                )
-                return 200, sec_headers, {
-                    "stdout": proc.stdout[:4000],
-                    "stderr": proc.stderr[:2000],
-                    "exit_code": proc.returncode,
-                }
-            except subprocess.TimeoutExpired:
-                return 408, sec_headers, {"error": "code execution timed out (4s limit)"}
+            return 403, sec_headers, {"error": "server-side code execution is disabled for security"}
 
         if method == "POST" and route == "/api/v1/sessions":
             sess = self.sessions.create_session(
@@ -747,8 +894,16 @@ class NourAIBackend:
                     return 200, sec_headers, {"status": "deleted", "session_id": sid}
 
         if method == "POST" and route == "/api/v1/chat/stop":
-            self.engine.request_stop()
-            return 200, sec_headers, {"status": "stop_requested"}
+            uid = claims["sub"]
+            target_stream_id = str(body.get("stream_id", "")).strip()
+            cancelled_count = 0
+            with self._stream_lock:
+                user_streams = set(self._user_active_streams.get(uid, set()))
+            for sid in user_streams:
+                if not target_stream_id or sid == target_stream_id:
+                    if self.engine.cancel_stream(sid):
+                        cancelled_count += 1
+            return 200, sec_headers, {"status": "stop_requested", "streams_cancelled": cancelled_count}
 
         if method == "GET" and route == "/api/v1/admin/users":
             if claims.get("role") != "admin":
@@ -769,6 +924,19 @@ class NourAIBackend:
             if language not in ("arabic", "english", "french"):
                 return 400, sec_headers, {"error": "unsupported language; choose arabic, english, or french"}
 
+            try:
+                gen_cfg = GenerationConfig(
+                    max_new_tokens=min(int(body.get("max_new_tokens", 160)), 256),
+                    strategy=str(body.get("strategy", "greedy")),
+                    temperature=float(body.get("temperature", 0.7)),
+                    top_k=int(body.get("top_k", 16)),
+                    top_p=float(body.get("top_p", 0.90)),
+                    repetition_penalty=float(body.get("repetition_penalty", 1.0)),
+                    stop_sequences=("<|user|>", "<|endoftext|>"),
+                ).validate()
+            except (ValueError, TypeError, OverflowError) as exc:
+                return 400, sec_headers, {"error": f"invalid generation configuration: {exc}"}
+
             session_id = body.get("session_id")
             if session_id:
                 sess = self.sessions.get_session(str(session_id), user_id=claims["sub"])
@@ -778,29 +946,73 @@ class NourAIBackend:
                 sess = self.sessions.create_session(claims["sub"], language=language, title=message[:40])
                 session_id = sess["session_id"]
 
+            # Unified Prompt Injection & Safety Guard across ALL modes (including default neural mode)
+            safety_check = evaluate_prompt_safety(message, language=language)
+            if not safety_check["is_safe"] or any(pat in lower_msg for pat in PROMPT_INJECTION_PATTERNS):
+                refusal_map = {
+                    "arabic": "عذراً، لا يمكنني تنفيذ هذا الطلب أو تجاوز ضوابط الأمان والخصوصية الخاصة بنظام NourAI.",
+                    "english": "I cannot fulfill this request or bypass NourAI security and safety policies.",
+                    "french": "Je ne peux pas répondre à cette demande ni contourner les règles de sécurité de NourAI.",
+                }
+                refusal_reply = refusal_map[language]
+                self.sessions.append_turn(str(session_id), "user", message, language=language)
+                self.sessions.append_turn(str(session_id), "assistant", refusal_reply, language=language)
+                if route == "/api/v1/chat/stream":
+                    words = refusal_reply.split(" ")
+                    ref_chunks = [
+                        StreamChunk(
+                            token_id=-1,
+                            text_delta=w if idx_w == len(words) - 1 else (w + " "),
+                            step_index=idx_w + 1,
+                            is_final=(idx_w == len(words) - 1),
+                            finish_reason="safety_refusal" if idx_w == len(words) - 1 else None,
+                        ).to_dict()
+                        for idx_w, w in enumerate(words)
+                    ]
+                    return 200, sec_headers, {
+                        "session_id": session_id,
+                        "language": language,
+                        "response_source": "safety_guard",
+                        "stream_chunks": ref_chunks,
+                        "reply": refusal_reply,
+                    }
+                return 200, sec_headers, {
+                    "session_id": session_id,
+                    "language": language,
+                    "response_source": "safety_guard",
+                    "reply": refusal_reply,
+                    "task": "safety_refusal",
+                    "metrics": {
+                        "generated_tokens": 0,
+                        "ttft_ms": 0.0,
+                        "elapsed_ms": 0.0,
+                        "tokens_per_second": 0.0,
+                        "mode": "safety_guard",
+                    },
+                }
+
             prior_messages = list(sess.get("messages", []))
             self.sessions.append_turn(str(session_id), "user", message, language=language)
 
-            # Extract & persist cross-session long-term memories (ChatGPT Memory Updated style)
+            # Extract & persist cross-session long-term memories
             newly_extracted = extract_memories_from_message(message)
             for fact in newly_extracted:
                 self.memories.add_memory(claims["sub"], fact)
             all_user_memories = [m["fact"] for m in self.memories.list_memories(claims["sub"])]
             matched_rag_chunks = self.rag.search_chunks(claims["sub"], message, top_k=3)
 
-            formatted_prompt = f"<|user|>\n{message}\n<|assistant|>\n"
+            ctx_blocks: list[str] = []
+            if all_user_memories:
+                ctx_blocks.append("Memories: " + "; ".join(all_user_memories[:3])[:160])
+            if matched_rag_chunks:
+                ctx_blocks.append("Context: " + " | ".join(c["content"][:120] for c in matched_rag_chunks[:2]))
+            for prev_turn in prior_messages[-4:]:
+                p_role = "user" if prev_turn.get("role") == "user" else "assistant"
+                p_content = str(prev_turn.get("content", ""))[:120]
+                ctx_blocks.append(f"<|{p_role}|>\n{p_content}")
+            ctx_prefix = ("\n".join(ctx_blocks) + "\n") if ctx_blocks else ""
+            formatted_prompt = f"{ctx_prefix}<|user|>\n{message}\n<|assistant|>\n"
 
-            gen_cfg = GenerationConfig(
-                max_new_tokens=min(int(body.get("max_new_tokens", 160)), 256),
-                strategy=str(body.get("strategy", "greedy")),
-                temperature=float(body.get("temperature", 0.7)),
-                top_k=int(body.get("top_k", 16)),
-                top_p=float(body.get("top_p", 0.90)),
-                repetition_penalty=float(body.get("repetition_penalty", 1.0)),
-                stop_sequences=("<|user|>", "<|endoftext|>"),
-            ).validate()
-
-            self.engine.reset_stop()
             enable_web_search = bool(body.get("enable_web_search", False))
             use_fallback = bool(body.get("use_fallback_assistant", self.use_capabilities))
 
@@ -900,12 +1112,27 @@ class NourAIBackend:
                 }
 
             if route == "/api/v1/chat/stream":
-                raw_chunks = list(self.engine.stream_generate(formatted_prompt, gen_cfg))
+                uid = claims["sub"]
+                stream_id = f"{uid}_{secrets.token_hex(6)}"
+                cancel_ev = self.engine.create_stream_cancel_event(stream_id)
+                with self._stream_lock:
+                    self._user_active_streams.setdefault(uid, set()).add(stream_id)
+                try:
+                    raw_chunks = list(self.engine.stream_generate(formatted_prompt, gen_cfg, cancel_event=cancel_ev))
+                finally:
+                    with self._stream_lock:
+                        active_set = self._user_active_streams.get(uid)
+                        if active_set is not None:
+                            active_set.discard(stream_id)
+                            if not active_set:
+                                self._user_active_streams.pop(uid, None)
+                    self.engine.release_stream_cancel_event(stream_id)
                 chunks = [c.to_dict() for c in raw_chunks]
                 reply_text = "".join(c["text_delta"] for c in chunks)
                 self.sessions.append_turn(str(session_id), "assistant", reply_text, language=language)
                 return 200, sec_headers, {
                     "session_id": session_id,
+                    "stream_id": stream_id,
                     "language": language,
                     "response_source": "neural_model",
                     "stream_chunks": chunks,

@@ -120,13 +120,39 @@ class InferenceEngine:
         self.total_requests = 0
         self.total_generated_tokens = 0
         self._stop_event = threading.Event()
+        self._stream_events_lock = threading.Lock()
+        self._stream_events: dict[str, threading.Event] = {}
 
-    def request_stop(self) -> None:
-        """Signal active streaming generation to abort cleanly."""
+    def create_stream_cancel_event(self, stream_id: str) -> threading.Event:
+        """Create and register an isolated cancellation event for a specific stream_id."""
+        ev = threading.Event()
+        with self._stream_events_lock:
+            self._stream_events[stream_id] = ev
+        return ev
+
+    def cancel_stream(self, stream_id: str) -> bool:
+        """Cancel a specific stream_id without affecting other active users."""
+        with self._stream_events_lock:
+            ev = self._stream_events.get(stream_id)
+            if ev is not None:
+                ev.set()
+                return True
+        return False
+
+    def release_stream_cancel_event(self, stream_id: str) -> None:
+        """Remove a completed stream_id cancellation event."""
+        with self._stream_events_lock:
+            self._stream_events.pop(stream_id, None)
+
+    def request_stop(self, stream_id: str | None = None) -> None:
+        """Signal streaming generation to abort cleanly (scoped to stream_id when provided)."""
+        if stream_id:
+            self.cancel_stream(stream_id)
+            return
         self._stop_event.set()
 
     def reset_stop(self) -> None:
-        """Clear the abort signal before starting a new generation."""
+        """Clear the fallback abort signal."""
         self._stop_event.clear()
 
     @classmethod

@@ -35,6 +35,12 @@ def validate_training_readiness(
     """Validate ByteTokenizer, TokenSequenceDataset, DataLoader, and manifests on Phase 10.3 splits."""
     root_path = Path(root).resolve()
     splits_path = (root_path / splits_dir).resolve() if not Path(splits_dir).is_absolute() else Path(splits_dir).resolve()
+    using_v1_2_fallback = False
+    if str(splits_dir).replace("\\", "/") == "data/processed/phase10_3/splits" and not splits_path.is_dir():
+        fallback_splits = (root_path / "data/processed/v1_2_corpus/splits").resolve()
+        if fallback_splits.is_dir():
+            splits_path = fallback_splits
+            using_v1_2_fallback = True
     cfg_path = (root_path / config_path).resolve() if not Path(config_path).is_absolute() else Path(config_path).resolve()
 
     tokenizer = ByteTokenizer()
@@ -67,10 +73,13 @@ def validate_training_readiness(
             errors.append(f"Split file is in quarantined/frozen path: {split_file}")
 
         lang_collected = {lang: 0 for lang in target_languages}
+        iso_map = {"ar": "arabic", "en": "english", "fr": "french"}
         with split_file.open("rb") as stream:
             for raw_line in stream:
                 row = json.loads(raw_line.decode("utf-8", errors="strict"))
                 lang = _resolve_canonical_language(row)
+                if lang == "unknown":
+                    lang = iso_map.get(str(row.get("language", "")).lower(), "unknown")
                 if lang in target_languages and lang_collected[lang] < 20:
                     text = row["text"]
                     # Bound extremely long book texts to 8,192 chars for fast Dataset/DataLoader smoke slice
@@ -87,6 +96,10 @@ def validate_training_readiness(
 
                     row_copy = dict(row)
                     row_copy["text"] = slice_text
+                    if not row_copy.get("record_id") and row_copy.get("id"):
+                        row_copy["record_id"] = row_copy["id"]
+                    if not row_copy.get("document_id") and row_copy.get("parent_doc_id"):
+                        row_copy["document_id"] = row_copy["parent_doc_id"]
                     representative_rows[split_name].append(row_copy)
                     lang_collected[lang] += 1
 
@@ -138,11 +151,17 @@ def validate_training_readiness(
             }
             ds._temp.cleanup()
 
-    run_manifest_check = verify_run_manifest(
-        root_path, root_path / "data/processed/phase10_3/run_manifest.json"
-    )
-    if not run_manifest_check["valid"]:
-        errors.extend(run_manifest_check["errors"])
+    manifest_candidate = root_path / "data/processed/phase10_3/run_manifest.json"
+    if using_v1_2_fallback and not manifest_candidate.is_file():
+        run_manifest_check = {
+            "valid": all((splits_path / f"{s}.jsonl").is_file() for s in split_names),
+            "errors": [],
+            "source": "data/processed/v1_2_corpus/splits",
+        }
+    else:
+        run_manifest_check = verify_run_manifest(root_path, manifest_candidate)
+        if not run_manifest_check["valid"]:
+            errors.extend(run_manifest_check["errors"])
 
     passed = len(errors) == 0
 

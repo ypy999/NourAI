@@ -1,0 +1,12 @@
+{
+  "platform": "JEBREX AI",
+  "version": "2.0.1",
+  "url": "https://ypyai-95ca7.web.app/",
+  "billing_mode": "free_credits",
+  "languages": ["ar", "en", "fr"],
+  "models": [
+    { "slug": "jebrex-flash", "name": "JEBREX Flash 14B", "engine": "sglang" },
+    { "slug": "jebrex-pro", "name": "JEBREX Pro 32B", "engine": "sglang" },
+    { "slug": "jebrex-nano-lab", "name": "JEBREX Nano R&D", "engine": "custom_pytorch" }
+  ]
+}

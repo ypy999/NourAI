@@ -1,10 +1,7 @@
 import argparse,csv,json,shutil,hashlib
 from datetime import datetime
 from pathlib import Path
-ROOT=Path(r"D:\\NourAI")
-BASE=ROOT/"reports/phase10/final_closure_v2/splits_v2_verified"
-OUT=ROOT/"reports/phase10/final_closure_v3"
-CSV=OUT/"review_pairs.csv"
+DEFAULT_ROOT=Path(__file__).resolve().parents[3]
 def sha(p):
  h=hashlib.sha256()
  with open(p,"rb") as f:
@@ -13,7 +10,14 @@ def sha(p):
 def main():
  a=argparse.ArgumentParser(description="Apply human similarity decisions to a derived split copy only.")
  a.add_argument("--apply",action="store_true",help="write a new reviewed_splits copy; default is dry-run")
+ a.add_argument("--root",type=Path,default=DEFAULT_ROOT,help="repository root directory")
+ a.add_argument("--base-splits",type=Path,default=None,help="override source splits directory")
+ a.add_argument("--out-dir",type=Path,default=None,help="override closure output directory")
  z=a.parse_args()
+ ROOT=z.root.resolve()
+ BASE=(z.base_splits or (ROOT/"reports/phase10/final_closure_v2/splits_v2_verified")).resolve()
+ OUT=(z.out_dir or (ROOT/"reports/phase10/final_closure_v3")).resolve()
+ CSV=(ROOT/"reports/phase10/final_closure_v3/review_pairs.csv") if not (OUT/"review_pairs.csv").is_file() else (OUT/"review_pairs.csv")
  with CSV.open(encoding="utf-8-sig",newline="") as f: decisions=list(csv.DictReader(f))
  allowed={"","keep","drop_from_validation_test","merge"}; errors=[]; actions=[]
  for row in decisions:

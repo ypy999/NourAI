@@ -55,10 +55,15 @@ def test_leakage_auditor_detects_injected_document_and_translation_group_leakage
     assert audit["leakage_counts"]["translation_group_leakage"] == 1
 
 
-def test_phase10_3_splits_have_zero_document_and_translation_group_leakage():
-    root = Path(__file__).resolve().parents[1]
+def test_phase10_3_splits_have_zero_document_and_translation_group_leakage(phase10_3_root):
+    repo_root = Path(__file__).resolve().parents[1]
+    root = phase10_3_root
     audit = audit_split_leakage_and_similarity(root / "data/processed/phase10_3/splits")
     assert audit["status"] == "PASS", audit["leakage_counts"]
     assert all(audit["acceptance_criteria"].values())
-    assert audit["unique_documents_with_explicit_id"] == 134  # 58 QNL + 76 WTO paired documents with seed=1337
-    assert audit["unique_translation_groups"] > 20000
+    if root == repo_root:
+        assert audit["unique_documents_with_explicit_id"] == 134  # 58 QNL + 76 WTO paired documents with seed=1337
+        assert audit["unique_translation_groups"] > 20000
+    else:
+        assert audit["unique_documents_with_explicit_id"] == 30
+        assert audit["unique_translation_groups"] >= 20

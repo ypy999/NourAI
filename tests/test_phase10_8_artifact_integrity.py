@@ -21,8 +21,8 @@ def test_quarantine_filter_identifies_orphans_and_frozen_phase10_2():
     assert is_quarantined_or_frozen_path(root, "data/raw/external/tatoeba_cc0.tar.bz2") is False
 
 
-def test_sqlite_files_table_and_full_phase10_8_integrity_audit():
-    root = Path(__file__).resolve().parents[1]
+def test_sqlite_files_table_and_full_phase10_8_integrity_audit(phase10_3_root):
+    root = phase10_3_root
     sqlite_res = verify_sqlite_files_table(root, "data/metadata/phase10_3_corpus.sqlite3")
     assert sqlite_res["valid"] is True, sqlite_res["mismatches"]
     assert sqlite_res["files_checked"] == 12

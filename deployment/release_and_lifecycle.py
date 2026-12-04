@@ -40,8 +40,8 @@ def generate_phase22_documentation(docs_dir: str | Path = "docs") -> dict[str, s
         "## 1. Overview\n"
         "NourAI is a local-first multilingual Decoder-only Transformer supporting **Arabic**, **English**, and **French**.\n\n"
         "## 2. Core Specifications\n"
-        "- **Tokenizer:** Lossless UTF-8 `ByteTokenizer` (`vocab_size = 260`, special tokens `PAD=0, BOS=1, EOS=2, UNK=3`).\n"
-        "- **Backbone:** Pre-LayerNorm Decoder-only GPT (`d_model=128`, `n_heads=4`, `n_layers=4`, `context_length=128`, `843,008` parameters, tied token/LM head weights).\n"
+        "- **Tokenizer:** Lossless UTF-8 `ByteTokenizer` (`vocab_size = 260`, raw bytes `0..255`, special tokens `PAD=256, BOS=257, EOS=258, UNK=259`).\n"
+        "- **Backbone:** Pre-LayerNorm Decoder-only GPT (`d_model=256`, `n_heads=8`, `n_layers=6`, `context_length=256`, `4,871,168` parameters in active `v1.2.0` checkpoint, tied token/LM head weights).\n"
         "- **Presets:** `default`/`nano` (`843,008` params), `small` (`4,871,168` params), `base` (`25,615,360` params).\n"
         "- **Data Provenance:** End-to-end SHA-256 provenance tracking (`phase10_3` & token-balanced `v1_2_corpus`), zero cross-split document or translation-group leakage.\n",
         encoding="utf-8",
@@ -71,7 +71,7 @@ def generate_phase22_documentation(docs_dir: str | Path = "docs") -> dict[str, s
         "# NourAI — Installation & Operations Guide\n\n"
         "## 1. Environment Setup\n"
         "```powershell\n"
-        "D:\\NourAI\\.venv\\Scripts\\python.exe -m pytest tests/\n"
+        "python -m pytest tests/\n"
         "```\n\n"
         "## 2. Starting the Production Server (HTTP or TLS 1.3 HTTPS)\n"
         "Use `deployment.production.start_live_http_server(backend, monitor, enable_tls=True)` with `NourAIBackend` and `ProductionDatabase`.\n"

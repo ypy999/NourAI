@@ -242,21 +242,58 @@ def start_live_http_server(
     """Start a live local ThreadingHTTPServer (HTTP or real TLS 1.3 HTTPS) serving UI (/) and REST API (/api/v1/*)."""
     ui_html = load_ui_html()
 
+    MAX_REQUEST_BODY_BYTES = 4 * 1024 * 1024
+
     class _Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
             return
 
+        def _send_json_error(self, status_code: int, message: str) -> None:
+            encoded = json.dumps({"error": message}, ensure_ascii=False).encode("utf-8")
+            self.send_response(status_code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Cache-Control", "no-store")
+            if enable_tls:
+                self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+            self.send_header("Content-Length", str(len(encoded)))
+            self.end_headers()
+            self.wfile.write(encoded)
+
         def _dispatch(self, method: str) -> None:
             t0 = time.perf_counter()
-            length = int(self.headers.get("Content-Length", "0"))
-            raw_body = self.rfile.read(length).decode("utf-8") if length > 0 else ""
-            body = json.loads(raw_body) if raw_body.strip() else {}
+            raw_len = self.headers.get("Content-Length", "0")
+            try:
+                length = int(raw_len)
+            except ValueError:
+                monitor.record_request(400, (time.perf_counter() - t0) * 1000.0)
+                self._send_json_error(400, "invalid Content-Length header")
+                return
+            if length < 0 or length > MAX_REQUEST_BODY_BYTES:
+                monitor.record_request(413, (time.perf_counter() - t0) * 1000.0)
+                self._send_json_error(413, "request payload exceeds maximum allowed size (4 MiB)")
+                return
+            try:
+                raw_body = self.rfile.read(length).decode("utf-8") if length > 0 else ""
+                body = json.loads(raw_body) if raw_body.strip() else {}
+                if not isinstance(body, dict):
+                    raise ValueError("JSON body must be an object")
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+                monitor.record_request(400, (time.perf_counter() - t0) * 1000.0)
+                self._send_json_error(400, "invalid JSON request body")
+                return
+
             req_headers = {k: v for k, v in self.headers.items()}
+            if enable_tls and "X-Forwarded-Proto" not in req_headers:
+                req_headers["X-Forwarded-Proto"] = "https"
+            peer_ip = self.client_address[0] if self.client_address else "127.0.0.1"
             status_code, resp_headers, payload = backend.handle_request(
                 method,
                 self.path,
                 headers=req_headers,
                 body=body,
+                client_ip=peer_ip,
                 ui_html_provider=lambda: ui_html,
             )
             resp_headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"

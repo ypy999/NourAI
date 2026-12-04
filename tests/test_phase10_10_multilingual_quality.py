@@ -37,8 +37,8 @@ def test_multilingual_quality_detects_missing_language_and_replacement_chars(tmp
     assert res["encoding_integrity"]["replacement_char_records"] == 1
 
 
-def test_phase10_3_multilingual_quality_passes():
-    root = Path(__file__).resolve().parents[1]
+def test_phase10_3_multilingual_quality_passes(phase10_3_root):
+    root = phase10_3_root
     res = validate_multilingual_quality(root / "data/processed/phase10_3/splits")
     assert res["status"] == "PASS", res
     assert all(res["acceptance_criteria"].values())

@@ -1,0 +1,19 @@
+{
+  "name": "JEBREX AI — منصة الذكاء الاصطناعي المستقلة",
+  "short_name": "JEBREX AI",
+  "description": "منصة ذكاء اصطناعي مستقلة متعددة اللغات تعمل بنظام الرصيد المجاني والنماذج المستضافة ذاتياً.",
+  "start_url": "/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

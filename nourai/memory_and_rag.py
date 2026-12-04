@@ -16,33 +16,61 @@ import zipfile
 import zlib
 
 
+MAX_UPLOAD_BYTES = 2 * 1024 * 1024
+MAX_DECOMPRESSED_BYTES = 4 * 1024 * 1024
+
+
+def _safe_parse_xml(xml_bytes: bytes) -> ET.Element:
+    """Reject XML entity declarations (XXE / Billion Laughs) and oversized payloads before parsing."""
+    if len(xml_bytes) > MAX_DECOMPRESSED_BYTES:
+        raise ValueError("extracted XML exceeds maximum safe size (4 MiB)")
+    head_upper = xml_bytes[:4096].upper()
+    if b"<!DOCTYPE" in head_upper or b"<!ENTITY" in head_upper:
+        raise ValueError("XML DOCTYPE and ENTITY declarations are forbidden for security")
+    return ET.fromstring(xml_bytes)
+
+
 def extract_text_from_binary_upload(filename: str, raw_bytes: bytes) -> str:
     """Extract plain text from .docx, .pdf, or UTF-8 text files using only Python's standard library ($0, 0 extra packages)."""
+    if len(raw_bytes) > MAX_UPLOAD_BYTES:
+        raise ValueError("uploaded file exceeds maximum allowed size (2 MiB)")
     ext = Path(filename or "").suffix.lower()
     if ext == ".docx":
         try:
             with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
+                info = zf.getinfo("word/document.xml")
+                if info.file_size > MAX_DECOMPRESSED_BYTES:
+                    raise ValueError("decompressed .docx content exceeds safe limit (4 MiB)")
                 xml_bytes = zf.read("word/document.xml")
-            root = ET.fromstring(xml_bytes)
+            root = _safe_parse_xml(xml_bytes)
             texts = [el.text for el in root.iter() if el.tag.endswith("}t") and el.text]
             return " ".join(texts).strip()
+        except ValueError:
+            raise
         except Exception as exc:
             raise ValueError(f"failed to parse .docx file: {exc}") from exc
 
     if ext == ".pdf":
         extracted_parts: list[str] = []
-        # Decompress any FlateDecode streams and extract parenthesized text strings
+        total_decomp = 0
+        # Decompress any FlateDecode streams safely with bounded output
         for m in re.finditer(rb"stream[\r\n]+([\s\S]*?)[\r\n]+endstream", raw_bytes):
             stream_data = m.group(1)
             for candidate in (stream_data,):
                 try:
-                    decomp = zlib.decompress(candidate)
+                    dobj = zlib.decompressobj()
+                    decomp = dobj.decompress(candidate, MAX_DECOMPRESSED_BYTES - total_decomp)
                 except Exception:
-                    decomp = candidate
+                    decomp = candidate[:65536]
+                total_decomp += len(decomp)
                 for txt_m in re.finditer(rb"\(([^()\\]{2,250})\)", decomp):
                     piece = txt_m.group(1).decode("utf-8", errors="ignore").strip()
                     if piece and any(c.isalnum() for c in piece):
                         extracted_parts.append(piece)
+                if total_decomp >= MAX_DECOMPRESSED_BYTES:
+                    break
+            if total_decomp >= MAX_DECOMPRESSED_BYTES:
+                break
         if not extracted_parts:
             for txt_m in re.finditer(rb"\(([^()\\]{3,250})\)", raw_bytes):
                 piece = txt_m.group(1).decode("utf-8", errors="ignore").strip()
@@ -298,6 +326,17 @@ class LocalDocumentRAGStore:
             before = len(self._docs.get(user_id, []))
             self._docs[user_id] = [d for d in self._docs.get(user_id, []) if d["doc_id"] != doc_id]
             return len(self._docs.get(user_id, [])) < before
+
+    def clear_user_documents(self, user_id: str) -> int:
+        """Delete all uploaded RAG documents and chunks belonging to user_id."""
+        with self._lock:
+            if self.db_path:
+                with closing(self._connect()) as conn, conn:
+                    conn.execute("DELETE FROM prod_rag_chunks WHERE user_id = ?", (user_id,))
+                    cur = conn.execute("DELETE FROM prod_rag_documents WHERE user_id = ?", (user_id,))
+                    return cur.rowcount
+            removed = len(self._docs.pop(user_id, []))
+            return removed
 
     def search_chunks(self, user_id: str, query: str, top_k: int = 3) -> list[dict[str, Any]]:
         all_chunks: list[dict[str, Any]] = []

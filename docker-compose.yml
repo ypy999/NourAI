@@ -1,0 +1,62 @@
+name: jebrex-ai-local
+
+# ==============================================================================
+# JEBREX AI — Local Development & Integration Test Stack (Docker Desktop)
+# SECURITY RULE: Bound strictly to 127.0.0.1. NEVER import real customer PII or
+# production database dumps into this local environment.
+# ==============================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: jebrex-postgres-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-jebrex_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jebrex_local_dev_only_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-jebrex_dev}
+      JEBREX_DATA_CLASSIFICATION: "SYNTHETIC_DEV_ONLY"
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=replica"
+      - "-c"
+      - "synchronous_commit=on"
+      - "-c"
+      - "max_connections=200"
+      - "-c"
+      - "timezone=UTC"
+    volumes:
+      - jebrex_pgdata_dev:/var/lib/postgresql/data
+      - ./infra/postgres/init-test-db.sql:/docker-entrypoint-initdb.d/01-init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-jebrex_dev} -d $${POSTGRES_DB:-jebrex_dev}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: jebrex-redis-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    command:
+      - "redis-server"
+      - "--appendonly"
+      - "yes"
+      - "--requirepass"
+      - "${REDIS_PASSWORD:-jebrex_local_redis_dev_pw}"
+    volumes:
+      - jebrex_redis_dev:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-jebrex_local_redis_dev_pw}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  jebrex_pgdata_dev:
+  jebrex_redis_dev:

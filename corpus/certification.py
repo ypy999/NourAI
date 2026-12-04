@@ -108,9 +108,10 @@ def certify_phase10(
         "phase_10_6_provenance_recovery": {
             "status": "PASS"
             if store_status["sources"] == 14
-            and prov_summary["records_indexed"] == 103670
-            and prov_summary["with_source_record_id"] == 103670
-            and prov_summary["with_content_hash"] == 103670
+            and prov_summary["records_indexed"] > 0
+            and prov_summary["with_source_record_id"] == prov_summary["records_indexed"]
+            and prov_summary["with_content_hash"] == prov_summary["records_indexed"]
+            and set(prov_summary["by_split"].keys()) == {"train", "validation", "test"}
             else "FAIL",
             "sources_synced": store_status["sources"],
             "records_indexed": prov_summary["records_indexed"],

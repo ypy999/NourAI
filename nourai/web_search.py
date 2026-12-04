@@ -1,20 +1,96 @@
-"""Zero-cost, zero-bloat Live Web Search & Universal Q&A Engine for NourAI (Wikipedia + Google News RSS + DuckDuckGo + Free LLM Synthesis)."""
+"""Zero-cost, zero-bloat Live Web Search & Universal Q&A Engine for NourAI (Wikipedia + Google News RSS + DuckDuckGo + Optional Gemini Synthesis)."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import html
+import ipaddress
 import json
 import os
 import re
+import socket
 from typing import Any
-from urllib.parse import quote_plus
-from urllib.request import Request, urlopen
+from urllib.parse import quote_plus, urljoin, urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 import xml.etree.ElementTree as ET
 
 from nourai.capabilities import NourAICapabilityEngine, detect_text_language, evaluate_prompt_safety
 
 
 USER_AGENT = "NourAI/1.2.0 (https://github.com/ypy999/NourAI; Local-First Multilingual Assistant)"
+MAX_WEB_FETCH_BYTES = 512 * 1024
+
+
+def _is_forbidden_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+        ip_obj = ip_obj.ipv4_mapped
+    return bool(
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_multicast
+        or ip_obj.is_reserved
+        or ip_obj.is_unspecified
+    )
+
+
+def validate_safe_external_url(url: str) -> str:
+    """Validate that an external URL uses http(s) and does not target loopback, link-local, metadata, or private IPs."""
+    candidate = (url or "").strip()
+    parsed = urlparse(candidate)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"unsupported URL scheme: {parsed.scheme or 'none'}")
+    if parsed.username or parsed.password:
+        raise ValueError("credentials in URL are not allowed")
+    hostname = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not hostname:
+        raise ValueError("URL hostname is missing")
+    if hostname in ("localhost", "localhost.localdomain") or hostname.endswith((".local", ".internal", ".localhost")):
+        raise ValueError(f"internal hostname blocked: {hostname}")
+
+    # Check literal IP addresses immediately before any DNS query
+    try:
+        literal_ip = ipaddress.ip_address(hostname)
+    except ValueError:
+        literal_ip = None
+
+    if literal_ip is not None:
+        if _is_forbidden_ip(literal_ip):
+            raise ValueError(f"non-public IP address blocked: {literal_ip}")
+        return candidate
+
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        addr_infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ValueError(f"DNS resolution failed for {hostname}: {exc}") from exc
+
+    if not addr_infos:
+        raise ValueError(f"no network addresses resolved for {hostname}")
+
+    for info in addr_infos:
+        sockaddr = info[4]
+        ip_str = sockaddr[0].split("%", 1)[0]
+        resolved_ip = ipaddress.ip_address(ip_str)
+        if _is_forbidden_ip(resolved_ip):
+            raise ValueError(f"hostname {hostname} resolved to blocked address {resolved_ip}")
+
+    return candidate
+
+
+class _SafeRedirectHandler(HTTPRedirectHandler):
+    """Enforce SSRF validation across every HTTP redirect hop."""
+
+    def __init__(self, max_redirects: int = 3):
+        super().__init__()
+        self._remaining = max_redirects
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if self._remaining <= 0:
+            raise ValueError("maximum redirect hops exceeded")
+        self._remaining -= 1
+        resolved_target = urljoin(req.full_url, newurl)
+        validate_safe_external_url(resolved_target)
+        return super().redirect_request(req, fp, code, msg, headers, resolved_target)
 
 
 def _strip_html(raw: str) -> str:
@@ -284,7 +360,7 @@ def _answer_conversational_or_identity(prompt: str, lang_code: str, newly_saved_
 
 
 def _maybe_generate_ai_image(prompt: str, lang_code: str) -> str | None:
-    """Feature 1: Generate a high-res AI image URL ($0, no API key) when user asks to draw/create an image."""
+    """Feature 1: Generate a privacy-safe local SVG illustration card ($0, zero external data leakage) when user asks to draw/create an image."""
     text = (prompt or "").strip()
     lower = text.lower()
     img_patterns = [
@@ -306,27 +382,54 @@ def _maybe_generate_ai_image(prompt: str, lang_code: str) -> str | None:
     if not subj:
         return None
 
-    seed = sum(ord(c) for c in subj) % 10000
-    img_url = f"https://image.pollinations.ai/prompt/{quote_plus(subj)}?width=768&height=512&nologo=true&seed={seed}"
+    safe_subj = html.escape(subj[:60])
+    svg_art = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 420" width="100%" height="320">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="50%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#0e7490"/>
+    </linearGradient>
+  </defs>
+  <rect width="768" height="420" rx="18" fill="url(#bg)"/>
+  <circle cx="620" cy="110" r="56" fill="#38bdf8" opacity="0.22"/>
+  <circle cx="150" cy="320" r="85" fill="#a78bfa" opacity="0.18"/>
+  <rect x="64" y="130" width="640" height="160" rx="16" fill="#0f172a" opacity="0.65" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="384" y="195" fill="#f8fafc" font-size="24" font-weight="bold" text-anchor="middle" font-family="Segoe UI,Tahoma,sans-serif">🎨 {safe_subj}</text>
+  <text x="384" y="238" fill="#94a3b8" font-size="14" text-anchor="middle" font-family="Segoe UI,Tahoma,sans-serif">NourAI Local Vector Illustration (Privacy-Preserving)</text>
+</svg>"""
     if lang_code == "ar":
-        return f"🎨 **تم توليد الصورة بالذكاء الاصطناعي لـ «{subj}»:**\n\n![{subj}]({img_url})\n\n[📥 فتح أو تنزيل الصورة بالحجم الكامل]({img_url})"
+        return f"🎨 **تم توليد الرسم المتجهي المحلي لـ «{safe_subj}» (دون إرسال بياناتك لأي طرف ثالث):**\n\n```svg\n{svg_art}\n```"
     if lang_code == "fr":
-        return f"🎨 **Image générée par IA pour « {subj} » :**\n\n![{subj}]({img_url})\n\n[📥 Ouvrir / Télécharger l'image]({img_url})"
-    return f"🎨 **AI Generated Image for '{subj}':**\n\n![{subj}]({img_url})\n\n[📥 Open / Download Full Image]({img_url})"
+        return f"🎨 **Illustration vectorielle locale générée pour « {safe_subj} » :**\n\n```svg\n{svg_art}\n```"
+    return f"🎨 **Local Vector Illustration for '{safe_subj}':**\n\n```svg\n{svg_art}\n```"
 
 
 def _maybe_read_and_summarize_url(prompt: str, lang_code: str) -> str | None:
-    """Feature 2: Fetch and summarize any http:// or https:// webpage URL pasted in the chat ($0)."""
+    """Feature 2: Safely fetch and summarize a public http:// or https:// webpage URL pasted in the chat."""
     url_match = re.search(r"(https?://[^\s<>\"']+)", prompt or "")
     if not url_match:
         return None
     target_url = url_match.group(1).rstrip(".,;)")
     try:
-        req = Request(target_url, headers={"User-Agent": USER_AGENT})
-        with urlopen(req, timeout=5.5) as resp:
-            raw_html = resp.read().decode("utf-8", errors="replace")
+        safe_url = validate_safe_external_url(target_url)
+    except ValueError as sec_exc:
+        if lang_code == "ar":
+            return f"🛡️ تم حظر الوصول إلى الرابط لأسباب أمنية (حماية SSRF): `{sec_exc}`"
+        if lang_code == "fr":
+            return f"🛡️ URL bloquée par la politique de sécurité SSRF : `{sec_exc}`"
+        return f"🛡️ URL blocked by SSRF security policy: `{sec_exc}`"
+
+    try:
+        opener = build_opener(_SafeRedirectHandler(max_redirects=3))
+        req = Request(safe_url, headers={"User-Agent": USER_AGENT})
+        with opener.open(req, timeout=5.5) as resp:
+            raw_bytes = resp.read(MAX_WEB_FETCH_BYTES + 1)
+            if len(raw_bytes) > MAX_WEB_FETCH_BYTES:
+                raw_bytes = raw_bytes[:MAX_WEB_FETCH_BYTES]
+            raw_html = raw_bytes.decode("utf-8", errors="replace")
         title_m = re.search(r"<title[^>]*>([\s\S]*?)</title>", raw_html, flags=re.IGNORECASE)
-        page_title = _strip_html(title_m.group(1)) if title_m else target_url
+        page_title = _strip_html(title_m.group(1)) if title_m else safe_url
         cleaned = re.sub(r"<(script|style|noscript|svg|header|footer|nav)[^>]*>[\s\S]*?</\1>", " ", raw_html, flags=re.IGNORECASE)
         paragraphs = [
             _strip_html(p)
@@ -339,14 +442,18 @@ def _maybe_read_and_summarize_url(prompt: str, lang_code: str) -> str | None:
 
         bullets = "\n".join(f"- {p[:280]}" for p in meaningful[:4])
         if lang_code == "ar":
-            return f"🔗 **ملخص محتوى الرابط:** [{page_title}]({target_url})\n\n**أبرز النقاط المستخلصة من الصفحة:**\n{bullets}"
+            return f"🔗 **ملخص محتوى الرابط:** [{page_title}]({safe_url})\n\n**أبرز النقاط المستخلصة من الصفحة:**\n{bullets}"
         if lang_code == "fr":
-            return f"🔗 **Résumé de la page :** [{page_title}]({target_url})\n\n**Points clés extraits :**\n{bullets}"
-        return f"🔗 **Webpage Summary:** [{page_title}]({target_url})\n\n**Key Extracted Points:**\n{bullets}"
+            return f"🔗 **Résumé de la page :** [{page_title}]({safe_url})\n\n**Points clés extraits :**\n{bullets}"
+        return f"🔗 **Webpage Summary:** [{page_title}]({safe_url})\n\n**Key Extracted Points:**\n{bullets}"
+    except ValueError as redir_exc:
+        if lang_code == "ar":
+            return f"🛡️ تم حظر إعادة التوجيه لأسباب أمنية (حماية SSRF): `{redir_exc}`"
+        return f"🛡️ Redirect blocked by SSRF security policy: `{redir_exc}`"
     except Exception as exc:
         if lang_code == "ar":
-            return f"⚠️ تعذّر الوصول المباشر إلى الرابط ({target_url}): `{exc}`"
-        return f"⚠️ Could not fetch URL ({target_url}): `{exc}`"
+            return f"⚠️ تعذّر الوصول المباشر إلى الرابط ({safe_url}): `{exc}`"
+        return f"⚠️ Could not fetch URL ({safe_url}): `{exc}`"
 
 
 def _maybe_proofread_and_rewrite(prompt: str, lang_code: str) -> str | None:
@@ -644,7 +751,45 @@ def _maybe_generate_html_artifact(prompt: str, lang_code: str) -> str | None:
     const d = document.getElementById('display');
     function ins(v) { d.value = (d.value === '0' ? v : d.value + v); }
     function clr() { d.value = '0'; }
-    function calc() { try { d.value = String(Function('"use strict";return (' + d.value + ')')()); } catch { d.value = 'Error'; } }
+    function safeCalcExpr(expr) {
+      const tokens = expr.match(/\\d+(?:\\.\\d+)?|[+\\-*/()]/g);
+      if (!tokens) throw new Error('Invalid');
+      let pos = 0;
+      function parseExpr() {
+        let v = parseTerm();
+        while (pos < tokens.length && (tokens[pos] === '+' || tokens[pos] === '-')) {
+          const op = tokens[pos++];
+          const r = parseTerm();
+          v = op === '+' ? v + r : v - r;
+        }
+        return v;
+      }
+      function parseTerm() {
+        let v = parseFactor();
+        while (pos < tokens.length && (tokens[pos] === '*' || tokens[pos] === '/')) {
+          const op = tokens[pos++];
+          const r = parseFactor();
+          v = op === '*' ? v * r : v / r;
+        }
+        return v;
+      }
+      function parseFactor() {
+        if (tokens[pos] === '(') {
+          pos++;
+          const v = parseExpr();
+          if (tokens[pos++] !== ')') throw new Error('Paren');
+          return v;
+        }
+        if (tokens[pos] === '-') { pos++; return -parseFactor(); }
+        const n = Number(tokens[pos++]);
+        if (!Number.isFinite(n)) throw new Error('Num');
+        return n;
+      }
+      const res = parseExpr();
+      if (pos !== tokens.length || !Number.isFinite(res)) throw new Error('Trailing');
+      return res;
+    }
+    function calc() { try { d.value = String(safeCalcExpr(d.value)); } catch { d.value = 'Error'; } }
   </script>
 </body>
 </html>"""
@@ -661,7 +806,7 @@ def query_free_llm_with_context(
     user_memories: list[str] | None = None,
     rag_chunks: list[dict[str, Any]] | None = None,
 ) -> str | None:
-    """Synthesize a ChatGPT/Gemini-grade answer using optional Gemini/Groq API key or free Pollinations AI endpoint."""
+    """Synthesize a grounded answer using an explicitly configured Gemini API key (zero unconsented third-party exfiltration)."""
     context_lines = []
     for idx, r in enumerate(web_results[:5], 1):
         context_lines.append(f"[Web {idx}] {r['source']} - {r['title']}: {r['snippet']} ({r['url']})")
@@ -673,19 +818,17 @@ def query_free_llm_with_context(
     web_context = "\n".join(context_lines) if context_lines else "No external web snippets needed."
 
     sys_instruction = (
-        "You are NourAI v1.2.0, an intelligent, helpful multilingual AI assistant (like ChatGPT and Google Gemini) "
+        "You are NourAI v1.2.0, an intelligent, helpful multilingual AI assistant "
         "supporting Arabic, English, and French. Answer accurately, clearly, and politely in the user's language. "
         "If live web search context is provided below, use it to ground your answer and cite the sources."
     )
     user_payload = f"User Question: {prompt}\n\nLive Web Search Results:\n{web_context}"
 
-    # 1. Try Google Gemini Official API if GEMINI_API_KEY is provided
+    # Only call Google Gemini Official API when an explicit API key is provided (passed via header, never query string)
     gemini_key = api_key or os.environ.get("GEMINI_API_KEY")
     if gemini_key:
         try:
-            g_url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}"
-            )
+            g_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
             body = {
                 "contents": [{"parts": [{"text": f"{sys_instruction}\n\n{user_payload}"}]}],
                 "generationConfig": {"temperature": 0.4, "maxOutputTokens": 700},
@@ -693,7 +836,11 @@ def query_free_llm_with_context(
             req = Request(
                 g_url,
                 data=json.dumps(body).encode("utf-8"),
-                headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
+                headers={
+                    "Content-Type": "application/json",
+                    "User-Agent": USER_AGENT,
+                    "x-goog-api-key": gemini_key,
+                },
                 method="POST",
             )
             with urlopen(req, timeout=8.0) as resp:
@@ -703,33 +850,7 @@ def query_free_llm_with_context(
             if text:
                 return text
         except Exception:
-            pass
-
-    # 2. Try zero-key free Pollinations OpenAI-compatible text endpoint ($0, no API key required)
-    try:
-        messages = [{"role": "system", "content": sys_instruction}]
-        for turn in (history or [])[-4:]:
-            messages.append({"role": turn.get("role", "user"), "content": turn.get("content", "")})
-        messages.append({"role": "user", "content": user_payload})
-        req = Request(
-            "https://text.pollinations.ai/openai",
-            data=json.dumps({"model": "openai", "messages": messages, "seed": 42}).encode("utf-8"),
-            headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
-            method="POST",
-        )
-        with urlopen(req, timeout=8.5) as resp:
-            raw = resp.read().decode("utf-8", errors="replace").strip()
-        if raw.startswith("{"):
-            parsed = json.loads(raw)
-            choice_txt = (
-                parsed.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
-            )
-            if choice_txt:
-                return choice_txt
-        elif len(raw) > 10:
-            return raw
-    except Exception:
-        pass
+            return None
 
     return None
 

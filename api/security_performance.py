@@ -15,22 +15,20 @@ def run_phase20_security_and_performance_audit() -> dict[str, Any]:
     """Execute all 7 Phase 20 Security & Performance tests and generate report."""
     backend = NourAIBackend(rate_limit_per_minute=200)
 
-    # Register standard user and admin user
-    backend.handle_request(
+    # Register standard users via public endpoint; verify admin self-registration is blocked
+    _, _, reg_std = backend.handle_request(
         "POST",
         "/api/v1/users/register",
-        body={"username": "standard_user", "password": "SafePassword#100", "role": "user"},
+        body={"username": "standard_user", "password": "SafePassword#100", "role": "admin"},
     )
+    assert reg_std["user"]["role"] == "user", "Public registration must never grant admin role"
     backend.handle_request(
         "POST",
         "/api/v1/users/register",
         body={"username": "other_user", "password": "SafePassword#200", "role": "user"},
     )
-    backend.handle_request(
-        "POST",
-        "/api/v1/users/register",
-        body={"username": "sys_admin", "password": "AdminPassword#900", "role": "admin"},
-    )
+    # Provision internal system admin via trusted UserManager API (never via public HTTP endpoint)
+    backend.users.register_user("sys_admin", "AdminPassword#900", role="admin")
 
     user_tok = backend.handle_request(
         "POST",

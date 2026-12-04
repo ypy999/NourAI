@@ -1,10 +1,11 @@
 {
   "architecture": "GPT Decoder-Only Pre-LN Transformer",
   "vocab_size": 260,
-  "context_length": 128,
-  "d_model": 128,
-  "n_heads": 4,
-  "n_layers": 4,
-  "d_ff": 512,
-  "parameter_count": 843008
+  "context_length": 256,
+  "d_model": 256,
+  "n_heads": 8,
+  "n_layers": 6,
+  "d_ff": 1024,
+  "dropout": 0.1,
+  "parameter_count": 4871168
 }

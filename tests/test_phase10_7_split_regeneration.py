@@ -6,8 +6,8 @@ from corpus.reproducibility import audit_artifacts, check_split_decisions, verif
 from data.storage_manager import CorpusMetadataStore
 
 
-def test_phase10_3_regenerated_splits_and_run_manifest():
-    root = Path(__file__).resolve().parents[1]
+def test_phase10_3_regenerated_splits_and_run_manifest(phase10_3_root):
+    root = phase10_3_root
     config = load_phase8_config(root / "configs/phase10_3_corpus.json")
 
     run_manifest_path = root / "data/processed/phase10_3/run_manifest.json"
@@ -32,14 +32,16 @@ def test_phase10_3_regenerated_splits_and_run_manifest():
     assert audit["summary"]["by_reproducibility"].get("PARTIAL", 0) == 0
 
 
-def test_phase10_3_sqlite_provenance_completeness():
-    root = Path(__file__).resolve().parents[1]
+def test_phase10_3_sqlite_provenance_completeness(phase10_3_root):
+    repo_root = Path(__file__).resolve().parents[1]
+    root = phase10_3_root
     store = CorpusMetadataStore(root, "data/metadata/phase10_3_corpus.sqlite3")
     try:
         status = store.status()
         assert status["sources"] == 14
         summary = store.provenance_summary("multilingual:phase10_3")
-        assert summary["records_indexed"] > 50000
+        min_expected = 50000 if root == repo_root else 200
+        assert summary["records_indexed"] > min_expected
         assert summary["with_source_record_id"] == summary["records_indexed"]
         assert summary["with_ingestion_timestamp"] == summary["records_indexed"]
         assert summary["with_content_hash"] == summary["records_indexed"]

@@ -1,8 +1,8 @@
 {
   "version": "1.2.0",
-  "status": "ENGINEERING_INFRA_VERIFIED_NANO_843K_MODEL",
-  "honest_disclosure": "NourAI v1.2.0 uses an 843,008-parameter byte-level Pre-LN Transformer trained on CPU (150 pretrain steps + 400 response-masked SFT steps). It produces coherent responses on trained conversational/QA anchors, while open-domain generalization requires scaling parameters (25M-100M+) and corpus size on GPU.",
-  "checkpoint_sha256": "6228c42a78a26625c50c5bc2a66fddd6c3f4d43e6ab1a34daf83fc1df0a95409",
+  "status": "ENGINEERING_INFRA_VERIFIED_SMALL_4_87M_MODEL",
+  "honest_disclosure": "Active checkpoint checkpoints/v1_2/nourai_v1_2_model.pt is the 4,871,168-parameter Small Pre-LN Transformer (d_model=256, n_heads=8, n_layers=6, context_length=256). The historical baseline loss table below records the earlier 843K CPU run; open-domain conversational generalization requires scaling parameters and training steps on GPU.",
+  "checkpoint_sha256": "695da3c353ad606a3f941279505039862c7e1dac3c63ea263ee085271dea6e87",
   "training_summary": {
     "pretrain_steps": 150,
     "sft_steps": 400,

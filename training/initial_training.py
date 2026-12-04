@@ -69,7 +69,7 @@ def _excerpt_chunks(
     usable = text[start_offset:]
     step = max(max_excerpt_chars, len(usable) // max(1, max_chunks))
     chunks: list[dict[str, Any]] = []
-    base_record_id = item.get("record_id") or hashlib.sha256(text[:256].encode("utf-8")).hexdigest()
+    base_record_id = item.get("record_id") or item.get("id") or hashlib.sha256(text[:256].encode("utf-8")).hexdigest()
     for idx in range(max_chunks):
         pos = idx * step
         if pos >= len(usable):
@@ -100,6 +100,10 @@ def prepare_phase13_multilingual_splits(
 ) -> dict[str, Any]:
     """Build balanced Arabic/English/French working splits from certified Phase 10.3 splits."""
     src_dir = Path(source_splits_dir)
+    if str(source_splits_dir).replace("\\", "/") == "data/processed/phase10_3/splits" and not src_dir.is_dir():
+        fallback_dir = Path("data/processed/v1_2_corpus/splits")
+        if fallback_dir.is_dir():
+            src_dir = fallback_dir
     out_dir = Path(working_splits_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -109,6 +113,17 @@ def prepare_phase13_multilingual_splits(
         "test": int(test_records_per_language),
     }
     languages = ("arabic", "english", "french")
+    lang_aliases = {
+        "ar": "arabic",
+        "ara": "arabic",
+        "arabic": "arabic",
+        "en": "english",
+        "eng": "english",
+        "english": "english",
+        "fr": "french",
+        "fra": "french",
+        "french": "french",
+    }
     split_summaries: dict[str, Any] = {}
 
     for split_name, per_lang_quota in targets.items():
@@ -124,7 +139,8 @@ def prepare_phase13_multilingual_splits(
                 if all(len(buckets[lang]) >= per_lang_quota for lang in languages):
                     break
                 row = json.loads(line)
-                lang = (row.get("language") or row.get("detected_language") or "").lower()
+                raw_lang = (row.get("language") or row.get("detected_language") or row.get("source_language_code") or "").lower()
+                lang = lang_aliases.get(raw_lang, raw_lang)
                 if lang not in buckets or len(buckets[lang]) >= per_lang_quota:
                     continue
                 for chunk in _excerpt_chunks(

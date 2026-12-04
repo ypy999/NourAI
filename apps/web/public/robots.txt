@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ypyai-95ca7.web.app/sitemap.xml

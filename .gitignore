@@ -10,12 +10,16 @@ __pycache__/
 .coverage.*
 htmlcov/
 
-# --- Virtual environments -----------------------------------------------------
+# --- Virtual environments & Node/Next artifacts ------------------------------
 .venv/
 venv/
 env/
 ENV/
 .conda/
+node_modules/
+.next/
+out/
+.firebase/
 
 # --- Packaging / build --------------------------------------------------------
 build/
@@ -27,6 +31,7 @@ wheels/
 # --- Local secrets / environment ---------------------------------------------
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 
@@ -55,6 +60,7 @@ data/*.sqlite3-shm
 data/*.sqlite3-wal
 checkpoints/**/history/
 reports/pytest_tmp/
+reports/pytest_api_tmp/
 
 # --- Download / processing temporaries ---------------------------------------
 *.part

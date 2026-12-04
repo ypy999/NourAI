@@ -1,0 +1,7 @@
+# JEBREX AI
+> Independent Multilingual Self-Hosted AI Platform (Arabic, English, French) with Free-Credits Ledger.
+
+- Website: https://ypyai-95ca7.web.app/
+- Languages: Arabic (RTL), English (LTR), French (LTR)
+- Launch Billing Mode: Free Credits (75.00 Welcome Credits after email verification + Free Promotional Vouchers)
+- Models: JEBREX Flash 14B, JEBREX Pro 32B, JEBREX Nano R&D

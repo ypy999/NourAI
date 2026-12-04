@@ -213,8 +213,9 @@ def test_stage_h_and_i_api_sqlite_persistence_ui_and_security():
     assert "MySecretPassword123" not in redacted and "abcdef.12345" not in redacted
 
 
-def test_stage_j_real_https_tls_1_3_and_backup_restore():
-    cert_path, _ = ensure_self_signed_tls_cert("data/production/tls")
+def test_stage_j_real_https_tls_1_3_and_backup_restore(tmp_path):
+    tls_dir = tmp_path / "tls"
+    cert_path, _ = ensure_self_signed_tls_cert(tls_dir)
     client_ctx = ssl.create_default_context(cafile=str(cert_path))
     client_ctx.check_hostname = False
 
@@ -224,7 +225,7 @@ def test_stage_j_real_https_tls_1_3_and_backup_restore():
         monitor = SystemMonitor(prod_db)
         backend = NourAIBackend(db_path=db_path)
 
-        server, thread, https_url = start_live_http_server(backend, monitor, enable_tls=True)
+        server, thread, https_url = start_live_http_server(backend, monitor, enable_tls=True, cert_dir=tls_dir)
         try:
             assert https_url.startswith("https://127.0.0.1:")
             with urlopen(f"{https_url}/api/v1/health", context=client_ctx, timeout=5) as resp:
@@ -241,9 +242,10 @@ def test_stage_j_real_https_tls_1_3_and_backup_restore():
         assert r_meta["integrity_ok"] is True
 
 
-def test_stage_k_and_l_releases_rollback_and_final_certification():
+def test_stage_k_and_l_releases_rollback_and_final_certification(tmp_path):
+    tmp_pointer = tmp_path / "active_release.json"
     for ver in ("v1.0.0", "v1.1.0", "v1.2.0"):
-        ptr = activate_or_rollback_release(ver)
+        ptr = activate_or_rollback_release(ver, active_pointer_path=tmp_pointer)
         assert ptr["active_version"] == ver
 
     cert_path = Path("reports/final_audit/final_certification_v1_2_0.json")

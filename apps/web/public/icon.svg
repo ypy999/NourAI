@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="JEBREX AI">
+  <defs>
+    <linearGradient id="jbx" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#0b1120"/>
+  <path d="M64 20 L102 42 L102 86 L64 108 L26 86 L26 42 Z" fill="none" stroke="url(#jbx)" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M68 42 V74 C68 83 62 88 53 88 C46 88 42 84 40 79" fill="none" stroke="#f8fafc" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="80" cy="46" r="6" fill="#10b981"/>
+</svg>
